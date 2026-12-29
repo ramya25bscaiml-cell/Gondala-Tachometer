@@ -1005,6 +1005,32 @@ body {
   }
 }
 
+@media (max-width: 850px) {
+  .scene-footer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 11px;
+    padding: 13px 15px;
+  }
+
+  .weather {
+    justify-self: end;
+    padding: 0 0 0 13px;
+    border-right: 0;
+  }
+
+  .flywheel-monitor,
+  .ride-controls {
+    grid-column: 1 / -1;
+    padding-top: 9px;
+    border-top: 1px solid rgb(51 76 76 / 13%);
+  }
+
+  .ride-controls {
+    justify-content: space-between;
+  }
+}
+
 @media (max-width: 650px) {
   .game {
     padding: 8px;
