@@ -58,6 +58,13 @@
               ></path>
             </svg>
           </div>
+          <div class="sheave-assembly" id="relay-assembly" aria-hidden="true">
+            <span class="sheave-wheel sheave-wheel-left"></span>
+            <span class="sheave-wheel sheave-wheel-right"></span>
+            <span class="relay-bracket"></span>
+            <span class="node-flywheel"></span>
+            <span class="relay-node-label">3</span>
+          </div>
           <div class="gondola gondola-far" role="img" aria-label="Return node gondola">
             <div class="cabin-grip">
               <span class="sheave-wheel sheave-wheel-left"></span>
@@ -139,6 +146,7 @@
               <div class="flywheel-readings">
                 <span>DRIVE <strong class="flywheel-speed">0</strong> RPM</span>
                 <span>RETURN <strong class="flywheel-speed">0</strong> RPM</span>
+                <span>RELAY <strong class="flywheel-speed">0</strong> RPM</span>
               </div>
               <div class="governor-mode-setting">
                 GOVERNOR
@@ -166,6 +174,10 @@
               <label class="return-node-setting" for="return-node-speed">
                 NODE 2 SETPOINT <strong><span id="return-node-speed-value">900</span> RPM</strong>
                 <input id="return-node-speed" type="range" min="200" max="1800" step="100" value="900" />
+              </label>
+              <label class="return-node-setting" for="relay-node-speed">
+                NODE 3 RELAY SETPOINT <strong><span id="relay-node-speed-value">900</span> RPM</strong>
+                <input id="relay-node-speed" type="range" min="200" max="1800" step="100" value="900" />
               </label>
               <div
                 class="redline-meter"
@@ -276,7 +288,7 @@
               <h2 id="level-two-objective-title">Node synchronization</h2>
             </div>
             <p class="objective-copy">
-              Match both node speeds within 100 RPM, then keep moving for 1 second.
+              Match all three node speeds within 100 RPM, then keep moving for 1 second.
             </p>
             <div
               class="objective-progress"

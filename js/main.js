@@ -5,6 +5,7 @@ const operatorConsole = document.querySelector("#operator-console");
 const operatorConsoleReadout = document.querySelector("#operator-console-readout");
 const cabin = document.querySelector(".gondola-main");
 const returnCabin = document.querySelector(".gondola-far");
+const relayAssembly = document.querySelector("#relay-assembly");
 const cable = document.querySelector(".cable-front");
 const cableStrand = document.querySelector("#cable-strand");
 const status = document.querySelector("#ride-status");
@@ -25,6 +26,8 @@ const manualSpeedReadout = document.querySelector("#manual-speed-value");
 const leverSubmersionCover = document.querySelector("#lever-submersion");
 const returnSpeedInput = document.querySelector("#return-node-speed");
 const returnSpeedReadout = document.querySelector("#return-node-speed-value");
+const relaySpeedInput = document.querySelector("#relay-node-speed");
+const relaySpeedReadout = document.querySelector("#relay-node-speed-value");
 const objectiveProgress = document.querySelector("#objective-progress");
 const objectiveProgressFill = document.querySelector("#objective-progress-fill");
 const objectiveStatus = document.querySelector("#objective-status");
@@ -51,12 +54,13 @@ if (
   !operatorConsoleReadout ||
   !cabin ||
   !returnCabin ||
+  !relayAssembly ||
   !cable ||
   !cableStrand ||
   !status ||
   !pauseButton ||
   moveButtons.length !== 2 ||
-  flywheelSpeedReadouts.length !== 2 ||
+  flywheelSpeedReadouts.length !== 3 ||
   !redlineMeter ||
   !redlineMeterFill ||
   !redlineLimitReadout ||
@@ -71,6 +75,8 @@ if (
   !leverSubmersionCover ||
   !returnSpeedInput ||
   !returnSpeedReadout ||
+  !relaySpeedInput ||
+  !relaySpeedReadout ||
   !objectiveProgress ||
   !objectiveProgressFill ||
   !objectiveStatus ||
@@ -133,6 +139,7 @@ let governingMode = governorModeSwitch.getAttribute("aria-checked") === "true"
   : "manual";
 let manualSpeedRpm = Number(manualSpeedInput.value);
 let returnSpeedRpm = Number(returnSpeedInput.value);
+let relaySpeedRpm = Number(relaySpeedInput.value);
 let direction = 0;
 let animationFrame = 0;
 let previousFrameTime = 0;
@@ -156,7 +163,8 @@ let isCompactConsole = window.matchMedia("(max-width: 1100px)").matches;
 function updateOperatorConsoleSummary() {
   const summary =
     `MODE ${governingMode.toUpperCase()} · DRIVE ${flywheelSpeedReadouts[0].textContent} · ` +
-    `RETURN ${flywheelSpeedReadouts[1].textContent} · WATER ${waterLevel.toFixed(1)}% · ` +
+    `RETURN ${flywheelSpeedReadouts[1].textContent} · RELAY ${flywheelSpeedReadouts[2].textContent} · ` +
+    `WATER ${waterLevel.toFixed(1)}% · ` +
     `${isLeverSubmerged ? "LEVER SUBMERGED" : isWaterPumpOn ? "PUMP ON" : "PUMP OFF"} · ` +
     `WIND ${windSpeedKph} KM/H ${windDirection}`;
 
@@ -177,6 +185,20 @@ function getGovernedFlywheelRpm() {
 
 function getGovernedReturnRpm() {
   return Math.min(returnSpeedRpm, flywheelRedlineRpm);
+}
+
+function getGovernedRelayRpm() {
+  return Math.min(relaySpeedRpm, flywheelRedlineRpm);
+}
+
+function updateAssemblySheaveSpeed(assembly, rpm) {
+  const duration = rpm > 0 ? Math.max(0.15, 280 / rpm) : 1.4;
+  const playState = rpm > 0 && !isPaused && !prefersReducedMotion ? "running" : "paused";
+
+  assembly.querySelectorAll(".sheave-wheel, .node-flywheel").forEach((wheel) => {
+    wheel.style.animationDuration = `${duration.toFixed(2)}s`;
+    wheel.style.animationPlayState = playState;
+  });
 }
 
 function updateGovernorReadout() {
@@ -203,7 +225,8 @@ function updateGovernorReadout() {
 function updateFlywheelMonitor(isMoving) {
   const driveRpm = Math.round(isMoving ? getGovernedFlywheelRpm() : 0);
   const returnRpm = Math.round(isMoving ? getGovernedReturnRpm() : 0);
-  const highestRpm = Math.max(driveRpm, returnRpm);
+  const relayRpm = Math.round(isMoving ? getGovernedRelayRpm() : 0);
+  const highestRpm = Math.max(driveRpm, returnRpm, relayRpm);
   const redlineRatio = highestRpm / flywheelRedlineRpm;
   const isNearRedline = redlineRatio >= 0.9;
   const isAtRedline = highestRpm >= flywheelRedlineRpm;
@@ -211,6 +234,10 @@ function updateFlywheelMonitor(isMoving) {
 
   flywheelSpeedReadouts[0].textContent = String(driveRpm);
   flywheelSpeedReadouts[1].textContent = String(returnRpm);
+  flywheelSpeedReadouts[2].textContent = String(relayRpm);
+  updateAssemblySheaveSpeed(cabin, driveRpm);
+  updateAssemblySheaveSpeed(returnCabin, returnRpm);
+  updateAssemblySheaveSpeed(relayAssembly, relayRpm);
   redlineMeter.setAttribute("aria-valuenow", String(Math.min(highestRpm, flywheelRedlineRpm)));
   redlineMeterFill.style.width = `${Math.min(redlineRatio, 1) * 100}%`;
   redlineMeterFill.classList.toggle("is-near-redline", isNearRedline);
@@ -282,11 +309,15 @@ function updateLevelTwoObjective(elapsed = 0) {
     return;
   }
 
-  const driveRpm = Math.round(getGovernedFlywheelRpm());
-  const returnRpm = Math.round(getGovernedReturnRpm());
-  const isSynchronized = Math.abs(driveRpm - returnRpm) <= nodeSyncToleranceRpm;
+  const nodeRpms = [
+    Math.round(getGovernedFlywheelRpm()),
+    Math.round(getGovernedReturnRpm()),
+    Math.round(getGovernedRelayRpm())
+  ];
+  const isSynchronized =
+    Math.max(...nodeRpms) - Math.min(...nodeRpms) <= nodeSyncToleranceRpm;
   const isHoldingSynchronization =
-    direction !== 0 && !isPaused && driveRpm > 0 && returnRpm > 0 && isSynchronized;
+    direction !== 0 && !isPaused && nodeRpms.every((rpm) => rpm > 0) && isSynchronized;
 
   levelTwoProgressMs = isHoldingSynchronization
     ? Math.min(nodeSyncDurationMs, levelTwoProgressMs + elapsed)
@@ -304,7 +335,7 @@ function updateLevelTwoObjective(elapsed = 0) {
   } else if (isHoldingSynchronization) {
     levelTwoStatus.textContent = "HOLDING SYNCHRONIZATION";
   } else if (!isSynchronized) {
-    levelTwoStatus.textContent = "ADJUST NODE 2 SETPOINT";
+    levelTwoStatus.textContent = "ADJUST NODE SETPOINTS";
   } else if (isPaused) {
     levelTwoStatus.textContent = "RIDE PAUSED";
   } else {

@@ -8,7 +8,7 @@ The speed governor can run in AUTO mode, targeting 75% of the redline, or MANUAL
 
 Level 1 teaches manual speed control: hold a 400–600 RPM speed while moving for one second to complete the objective.
 
-Completing Level 1 unlocks a two-node stage. Adjust Node 2's independent setpoint to synchronize drive and return speeds within 100 RPM, then hold both nodes in motion for one second.
+Completing Level 1 unlocks a three-node stage. Adjust the independent return and relay setpoints to synchronize all three assemblies within 100 RPM, then hold them in motion for one second. The relay node limits cable travel speed when it runs slower than either cabin assembly.
 
 The scene starts with a 5% water level that rises by 0.6 percentage points per second while the simulation is unpaused, reaching a 45% cap. Water warnings escalate as the level rises; all readings are simulated.
 
@@ -19,3 +19,5 @@ When water reaches 15%, the drive lever periodically submerges for three seconds
 Crosswinds cycle between easterly and westerly gusts, sway both gondolas, and reduce travel speed by up to 25%. Wind values are simulated.
 
 The cable flexes with the gust cycle and keeps both gondolas positioned along its changing curve.
+
+The flywheel monitor tracks drive, return, and relay assemblies against one redline. Each assembly has independently simulated RPM and sheave rotation; these values are illustrative and are not connected to physical equipment.
