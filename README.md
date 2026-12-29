@@ -8,7 +8,7 @@ The speed governor can run in AUTO mode, targeting 75% of the redline, or MANUAL
 
 Level 1 teaches manual speed control: set MANUAL to 400–600 RPM and Node 2 to 200 RPM, then move right for one second to complete the objective. The starting node speed and direction keep the introductory challenge clear of the relay assembly.
 
-Completing Level 1 unlocks a three-node stage. The redline is lowered for this challenge; set Nodes 2 and 3 to 500 RPM so all three governed speeds are within 100 RPM, then move left for one second. The relay node limits cable travel speed when it runs slower than either cabin assembly.
+Completing Level 1 unlocks a three-node stage. The redline is lowered for this challenge; set Nodes 2 and 3 to 500 RPM so all three governed speeds are within 100 RPM, then move right for one second. The relay node limits cable travel speed when it runs slower than either cabin assembly.
 
 The scene starts with a 5% water level that rises by 0.6 percentage points per second while the simulation is unpaused, reaching a 45% cap. Water warnings escalate as the level rises; all readings are simulated.
 
