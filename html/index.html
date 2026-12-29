@@ -184,8 +184,8 @@
                 <span class="lever-submersion" id="lever-submersion" aria-hidden="true"></span>
               </label>
               <label class="return-node-setting" for="return-node-speed">
-                NODE 2 SETPOINT <strong><span id="return-node-speed-value">900</span> RPM</strong>
-                <input id="return-node-speed" type="range" min="200" max="1800" step="100" value="900" />
+                NODE 2 SETPOINT <strong><span id="return-node-speed-value">200</span> RPM</strong>
+                <input id="return-node-speed" type="range" min="200" max="1800" step="100" value="200" />
               </label>
               <label class="return-node-setting" for="relay-node-speed">
                 NODE 3 RELAY SETPOINT <strong><span id="relay-node-speed-value">900</span> RPM</strong>
@@ -272,7 +272,7 @@
               <h2 id="level-objective-title">Speed basics</h2>
             </div>
             <p class="objective-copy">
-              Set MANUAL to 400–600 RPM, then keep moving for 1 second.
+              Set MANUAL to 400–600 RPM and NODE 2 to 200 RPM; move RIGHT for 1 second.
             </p>
             <div
               class="objective-progress"
@@ -300,7 +300,7 @@
               <h2 id="level-two-objective-title">Three-node synchronization</h2>
             </div>
             <p class="objective-copy">
-              Match all three node speeds within 100 RPM, then keep moving for 1 second.
+              Set NODE 2 and NODE 3 to 500 RPM, then move LEFT for 1 second.
             </p>
             <div
               class="objective-progress"

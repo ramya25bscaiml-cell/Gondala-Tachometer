@@ -737,6 +737,10 @@ function startLevelTwo() {
   waterPumpLabel.textContent = "PUMP OFF";
   governingMode = "automatic";
   governorModeSwitch.setAttribute("aria-checked", "true");
+  flywheelRedlineRpm = 600;
+  redlineInput.value = "600";
+  redlineLimitReadout.textContent = "600";
+  redlineMeter.setAttribute("aria-valuemax", "600");
   manualSpeedRpm = Number(manualSpeedInput.value);
   returnSpeedRpm = 900;
   relaySpeedRpm = 900;
@@ -800,7 +804,7 @@ function resetGame() {
   manualSpeedInput.value = "800";
   governingMode = "automatic";
   governorModeSwitch.setAttribute("aria-checked", "true");
-  returnSpeedRpm = 900;
+  returnSpeedRpm = 200;
   returnSpeedInput.value = "900";
   relaySpeedRpm = 900;
   relaySpeedInput.value = "900";
