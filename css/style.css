@@ -797,8 +797,7 @@ body {
   font-size: 10px;
 }
 
-.governor-mode-setting,
-.governor-speed-setting {
+.governor-mode-setting {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -809,13 +808,52 @@ body {
   letter-spacing: .1em;
 }
 
-.governor-mode-setting select {
-  padding: 3px 5px;
+.control-switch {
+  position: relative;
+  width: 82px;
+  height: 24px;
+  padding: 0 8px;
   border: 1px solid rgb(44 79 75 / 26%);
-  border-radius: 5px;
-  background: rgb(255 255 255 / 54%);
+  border-radius: 99px;
+  background: #d7e1d7;
   color: #315653;
+  cursor: pointer;
   font: inherit;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-align: right;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+.control-switch::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border: 1px solid rgb(44 79 75 / 18%);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(23 51 49 / 18%);
+  content: "";
+  transition: left .15s ease;
+}
+
+.control-switch[aria-checked="true"] {
+  background: #315653;
+  color: #f5e9d1;
+  text-align: left;
+}
+
+.control-switch[aria-checked="true"]::before {
+  right: 3px;
+  left: auto;
+}
+
+.control-switch span {
+  position: relative;
+  z-index: 1;
 }
 
 .governor-readout {
@@ -832,13 +870,39 @@ body {
 
 .governor-speed-setting {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr 28px;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 4px 7px;
+}
+
+.drive-lever-copy {
+  display: grid;
+  gap: 3px;
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 7px;
+}
+
+.drive-lever-copy small {
+  color: #70827b;
+  font-size: 6px;
+  letter-spacing: .08em;
+}
+
+.governor-speed-setting > strong {
+  grid-column: 1;
+  grid-row: 2;
 }
 
 .governor-speed-setting input {
-  grid-column: 1 / -1;
-  width: 100%;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 20px;
+  height: 76px;
   margin: 0;
+  writing-mode: vertical-lr;
+  direction: rtl;
   accent-color: #bd7149;
   cursor: pointer;
 }
@@ -1035,6 +1099,21 @@ body {
 
 .water-readout strong {
   color: #315653;
+}
+
+.water-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  color: #526e69;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+
+.water-control-row .control-switch {
+  width: 88px;
 }
 
 #water-level-status {
