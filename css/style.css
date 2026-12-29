@@ -366,6 +366,18 @@ body {
   transition: none;
 }
 
+.mountain-scene.is-collision-checking .gondola-main {
+  transition: none;
+}
+
+.gondola.is-collision-warning,
+.sheave-assembly.is-collision-warning,
+.station-pole.is-collision-warning,
+.station-house.is-collision-warning {
+  outline: 2px solid #bd5549;
+  outline-offset: 2px;
+}
+
 .mountain-scene.is-paused .cable-front,
 .mountain-scene.is-paused .sheave-wheel,
 .mountain-scene.is-paused .node-flywheel,
@@ -1460,6 +1472,18 @@ body {
   color: #315653;
   font-size: 9px;
   letter-spacing: .14em;
+}
+
+.collision-alert {
+  max-width: 230px;
+  padding: 5px 7px;
+  border-left: 2px solid #bd5549;
+  background: rgb(255 241 229 / 92%);
+  color: #9a4037;
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .05em;
 }
 
 .control-readout small {

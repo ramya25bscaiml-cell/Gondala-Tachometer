@@ -6,10 +6,13 @@ const operatorConsoleReadout = document.querySelector("#operator-console-readout
 const cabin = document.querySelector(".gondola-main");
 const returnCabin = document.querySelector(".gondola-far");
 const relayAssembly = document.querySelector("#relay-assembly");
+const stationPole = document.querySelector(".station-pole");
+const stationHouse = document.querySelector(".station-house");
 const cable = document.querySelector(".cable-front");
 const cableStrand = document.querySelector("#cable-strand");
 const status = document.querySelector("#ride-status");
 const pauseButton = document.querySelector(".pause-button");
+const collisionAlert = document.querySelector("#collision-alert");
 const moveButtons = document.querySelectorAll(".control-button[data-move]");
 const flywheelSpeedReadouts = document.querySelectorAll(".flywheel-speed");
 const redlineMeter = document.querySelector("#redline-meter");
@@ -55,10 +58,13 @@ if (
   !cabin ||
   !returnCabin ||
   !relayAssembly ||
+  !stationPole ||
+  !stationHouse ||
   !cable ||
   !cableStrand ||
   !status ||
   !pauseButton ||
+  !collisionAlert ||
   moveButtons.length !== 2 ||
   flywheelSpeedReadouts.length !== 3 ||
   !redlineMeter ||
@@ -145,6 +151,7 @@ let animationFrame = 0;
 let previousFrameTime = 0;
 let isPaused = false;
 let activePointerId = null;
+let activeCollision = null;
 let objectiveProgressMs = 0;
 let objectiveComplete = false;
 let levelTwoProgressMs = 0;
@@ -494,17 +501,112 @@ function updateRelayAssemblyPosition() {
   relayAssembly.style.top = `${(assemblyTop / scene.clientHeight) * 100}%`;
 }
 
+function rectanglesOverlap(firstElement, secondElement) {
+  const first = firstElement.getBoundingClientRect();
+  const second = secondElement.getBoundingClientRect();
+
+  return (
+    first.left < second.right &&
+    first.right > second.left &&
+    first.top < second.bottom &&
+    first.bottom > second.top
+  );
+}
+
+function findCollision() {
+  if (rectanglesOverlap(cabin, returnCabin)) {
+    return {
+      message: "DRIVE AND RETURN GONDOLAS",
+      elements: [cabin, returnCabin]
+    };
+  }
+
+  const gondolas = [
+    { element: cabin, name: "DRIVE GONDOLA" },
+    { element: returnCabin, name: "RETURN GONDOLA" }
+  ];
+  const obstacles = [
+    { element: relayAssembly, name: "RELAY SHEAVE ASSEMBLY" },
+    { element: stationPole, name: "STATION TOWER" },
+    { element: stationHouse, name: "STATION HOUSE" }
+  ];
+
+  for (const gondola of gondolas) {
+    for (const obstacle of obstacles) {
+      if (rectanglesOverlap(gondola.element, obstacle.element)) {
+        return {
+          message: `${gondola.name} AND ${obstacle.name}`,
+          elements: [gondola.element, obstacle.element]
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+function updateCollisionState(collision) {
+  const previousCollision = activeCollision;
+
+  if (previousCollision) {
+    previousCollision.elements.forEach((element) => {
+      element.classList.remove("is-collision-warning");
+    });
+  }
+
+  activeCollision = collision;
+  collisionAlert.hidden = !collision;
+  scene.classList.toggle("has-collision", Boolean(collision));
+
+  if (collision) {
+    collision.elements.forEach((element) => {
+      element.classList.add("is-collision-warning");
+    });
+    collisionAlert.textContent =
+      `COLLISION DETECTED: ${collision.message}. Reposition to clear.`;
+    status.textContent = "COLLISION DETECTED";
+  } else if (previousCollision) {
+    collisionAlert.textContent = "";
+    status.textContent = isPaused
+      ? "PAUSED"
+      : direction !== 0
+        ? direction < 0 ? "MOVING LEFT" : "MOVING RIGHT"
+        : activePointerId !== null
+          ? "POSITIONING"
+          : "COLLISION CLEARED";
+  }
+}
+
 function updatePosition(nextPosition, nextReturnPosition = pairedPositionTotal - nextPosition) {
+  const previousPosition = position;
+  const previousReturnPosition = returnPosition;
   position = Math.min(maximumPosition, Math.max(minimumPosition, nextPosition));
   returnPosition = Math.min(
     returnMaximumPosition,
     Math.max(returnMinimumPosition, nextReturnPosition)
   );
+
+  scene.classList.add("is-collision-checking");
   updateCabinPosition(cabin, position);
   updateCabinPosition(returnCabin, returnPosition);
   updateRelayAssemblyPosition();
+  const collision = findCollision();
+  scene.classList.remove("is-collision-checking");
+
+  if (collision) {
+    position = previousPosition;
+    returnPosition = previousReturnPosition;
+    updateCabinPosition(cabin, position);
+    updateCabinPosition(returnCabin, returnPosition);
+    updateRelayAssemblyPosition();
+    updateCollisionState(collision);
+    return false;
+  }
+
+  updateCollisionState(null);
   cabin.setAttribute("aria-valuenow", String(Math.round(position)));
   cabin.setAttribute("aria-valuetext", `${Math.round(position)} percent along the cable`);
+  return true;
 }
 
 function stopMovement() {
@@ -521,7 +623,7 @@ function stopMovement() {
   updateObjectives();
 
   if (!isPaused && activePointerId === null) {
-    status.textContent = "READY";
+    status.textContent = activeCollision ? "COLLISION DETECTED" : "READY";
   }
 }
 
@@ -542,10 +644,16 @@ function animateMovement(timestamp) {
       (Math.min(getGovernedReturnRpm(), getGovernedRelayRpm()) /
         flywheelRpmPerPositionPercentPerSecond) * windMovementFactor;
     const elapsedSeconds = elapsed / 1000;
-    updatePosition(
+    const positionIsSafe = updatePosition(
       position + direction * driveMovementSpeed * elapsedSeconds,
       returnPosition - direction * returnMovementSpeed * elapsedSeconds
     );
+
+    if (!positionIsSafe) {
+      stopMovement();
+      return;
+    }
+
     updateObjectives(elapsed);
 
     if (
@@ -591,7 +699,11 @@ function togglePause() {
   pauseButton.setAttribute("aria-pressed", String(isPaused));
   pauseButton.setAttribute("aria-label", isPaused ? "Resume ride" : "Pause ride");
   pauseButton.querySelector(".control-symbol").textContent = isPaused ? "▶" : "Ⅱ";
-  status.textContent = isPaused ? "PAUSED" : "READY";
+  status.textContent = isPaused
+    ? "PAUSED"
+    : activeCollision
+      ? "COLLISION DETECTED"
+      : "READY";
   updateWaterLevelDisplay();
 }
 
@@ -605,7 +717,7 @@ function stopDragging() {
   updateFlywheelMonitor(false);
 
   if (!isPaused) {
-    status.textContent = "READY";
+    status.textContent = activeCollision ? "COLLISION DETECTED" : "READY";
   }
 }
 
@@ -671,8 +783,13 @@ waterPumpSwitch.addEventListener("click", () => {
 moveButtons.forEach((button) => {
   button.addEventListener("click", () => {
     if (!isPaused) {
-      updatePosition(position + Number(button.dataset.move) * movementStep);
-      status.textContent = "READY";
+      const positionIsSafe = updatePosition(
+        position + Number(button.dataset.move) * movementStep
+      );
+
+      if (positionIsSafe && !activeCollision) {
+        status.textContent = "READY";
+      }
     }
   });
 });
@@ -690,7 +807,7 @@ cabin.addEventListener("pointerdown", (event) => {
   cabin.setPointerCapture(event.pointerId);
   cabin.focus({ preventScroll: true });
   scene.classList.add("is-controlling");
-  status.textContent = "POSITIONING";
+  status.textContent = activeCollision ? "COLLISION DETECTED" : "POSITIONING";
   updateFlywheelMonitor(true);
 });
 
@@ -738,7 +855,11 @@ document.addEventListener("keydown", (event) => {
 
     if (!isPaused) {
       stopMovement();
-      updatePosition(key === "home" ? minimumPosition : maximumPosition);
+      const positionIsSafe = updatePosition(key === "home" ? minimumPosition : maximumPosition);
+
+      if (positionIsSafe && !activeCollision) {
+        status.textContent = "READY";
+      }
     }
   }
 });
