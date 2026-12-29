@@ -403,6 +403,7 @@ function updateWindEffects() {
   });
   updateCabinPosition(cabin, position);
   updateCabinPosition(returnCabin, returnPosition);
+  updateRelayAssemblyPosition();
 
   windSpeedReadout.textContent = String(windSpeedKph);
   windDirectionReadout.textContent = windDirection;
@@ -460,14 +461,12 @@ function animateWaterLevel(timestamp) {
   requestAnimationFrame(animateWaterLevel);
 }
 
-function updateCabinPosition(targetCabin, cabinPosition) {
-  const cabinScale = targetCabin.getBoundingClientRect().width / targetCabin.offsetWidth;
-  const cabinAnchorX = (cabinPosition / 100) * scene.clientWidth + cabinAnchorOffset * cabinScale;
+function getCableYAtPosition(cableAnchorX) {
   const cableCenterX = cable.offsetLeft + cable.offsetWidth / 2;
   const cableCenterY = cable.offsetTop + cable.offsetHeight / 2;
   const cablePosition = Math.min(
     1,
-    Math.max(0, (cabinAnchorX - cable.offsetLeft) / cable.offsetWidth)
+    Math.max(0, (cableAnchorX - cable.offsetLeft) / cable.offsetWidth)
   );
   const inversePosition = 1 - cablePosition;
   const visualWindForce = prefersReducedMotion ? 0 : windForce;
@@ -476,11 +475,23 @@ function updateCabinPosition(targetCabin, cabinPosition) {
   const cableDeflection =
     3 * inversePosition * inversePosition * cablePosition * controlOffset +
     3 * inversePosition * cablePosition * cablePosition * controlOffset;
-  const cableY =
-    cableCenterY + cableSlope * (cabinAnchorX - cableCenterX) + cableDeflection;
+  return cableCenterY + cableSlope * (cableAnchorX - cableCenterX) + cableDeflection;
+}
+
+function updateCabinPosition(targetCabin, cabinPosition) {
+  const cabinScale = targetCabin.getBoundingClientRect().width / targetCabin.offsetWidth;
+  const cabinAnchorX = (cabinPosition / 100) * scene.clientWidth + cabinAnchorOffset * cabinScale;
 
   targetCabin.style.left = `${cabinPosition}%`;
-  targetCabin.style.top = `${(cableY / scene.clientHeight) * 100}%`;
+  targetCabin.style.top = `${(getCableYAtPosition(cabinAnchorX) / scene.clientHeight) * 100}%`;
+}
+
+function updateRelayAssemblyPosition() {
+  const assemblyCenterX = relayAssembly.offsetLeft + relayAssembly.offsetWidth / 2;
+  const wheelRadius = relayAssembly.querySelector(".sheave-wheel").offsetHeight / 2;
+  const assemblyTop = getCableYAtPosition(assemblyCenterX) - wheelRadius;
+
+  relayAssembly.style.top = `${(assemblyTop / scene.clientHeight) * 100}%`;
 }
 
 function updatePosition(nextPosition, nextReturnPosition = pairedPositionTotal - nextPosition) {
@@ -491,6 +502,7 @@ function updatePosition(nextPosition, nextReturnPosition = pairedPositionTotal -
   );
   updateCabinPosition(cabin, position);
   updateCabinPosition(returnCabin, returnPosition);
+  updateRelayAssemblyPosition();
   cabin.setAttribute("aria-valuenow", String(Math.round(position)));
   cabin.setAttribute("aria-valuetext", `${Math.round(position)} percent along the cable`);
 }
@@ -524,9 +536,11 @@ function animateMovement(timestamp) {
     const elapsed = Math.min(timestamp - previousFrameTime, 50);
     const windMovementFactor = 1 - Math.abs(windForce) * maximumWindSpeedReduction;
     const driveMovementSpeed =
-      (getGovernedFlywheelRpm() / flywheelRpmPerPositionPercentPerSecond) * windMovementFactor;
+      (Math.min(getGovernedFlywheelRpm(), getGovernedRelayRpm()) /
+        flywheelRpmPerPositionPercentPerSecond) * windMovementFactor;
     const returnMovementSpeed =
-      (getGovernedReturnRpm() / flywheelRpmPerPositionPercentPerSecond) * windMovementFactor;
+      (Math.min(getGovernedReturnRpm(), getGovernedRelayRpm()) /
+        flywheelRpmPerPositionPercentPerSecond) * windMovementFactor;
     const elapsedSeconds = elapsed / 1000;
     updatePosition(
       position + direction * driveMovementSpeed * elapsedSeconds,
@@ -601,6 +615,7 @@ redlineLimitReadout.textContent = flywheelRedlineRpm.toLocaleString();
 redlineMeter.setAttribute("aria-valuemax", String(flywheelRedlineRpm));
 manualSpeedReadout.textContent = manualSpeedRpm.toLocaleString();
 returnSpeedReadout.textContent = returnSpeedRpm.toLocaleString();
+relaySpeedReadout.textContent = relaySpeedRpm.toLocaleString();
 updateGovernorReadout();
 updateFlywheelMonitor(false);
 updateObjectives();
@@ -635,6 +650,13 @@ manualSpeedInput.addEventListener("input", () => {
 returnSpeedInput.addEventListener("input", () => {
   returnSpeedRpm = Number(returnSpeedInput.value);
   returnSpeedReadout.textContent = returnSpeedRpm.toLocaleString();
+  updateFlywheelMonitor(scene.classList.contains("is-controlling"));
+  updateObjectives();
+});
+
+relaySpeedInput.addEventListener("input", () => {
+  relaySpeedRpm = Number(relaySpeedInput.value);
+  relaySpeedReadout.textContent = relaySpeedRpm.toLocaleString();
   updateFlywheelMonitor(scene.classList.contains("is-controlling"));
   updateObjectives();
 });
