@@ -50,7 +50,7 @@
         <div class="tramway" role="group" aria-label="Mountain tramway">
           <div class="cable cable-back" aria-hidden="true"></div>
           <div class="cable cable-front" aria-hidden="true"></div>
-          <div class="gondola gondola-far" aria-hidden="true">
+          <div class="gondola gondola-far" role="img" aria-label="Return node gondola">
             <div class="cabin-grip">
               <span class="sheave-wheel sheave-wheel-left"></span>
               <span class="sheave-wheel sheave-wheel-right"></span>
@@ -140,6 +140,10 @@
               MANUAL SETPOINT <strong><span id="manual-speed-value">800</span> RPM</strong>
               <input id="manual-speed" type="range" min="200" max="1800" step="100" value="800" />
             </label>
+            <label class="return-node-setting" for="return-node-speed">
+              NODE 2 SETPOINT <strong><span id="return-node-speed-value">900</span> RPM</strong>
+              <input id="return-node-speed" type="range" min="200" max="1800" step="100" value="900" />
+            </label>
             <div
               class="redline-meter"
               id="redline-meter"
@@ -181,6 +185,34 @@
             </div>
             <p class="objective-status" id="objective-status" aria-live="polite">
               SELECT MANUAL
+            </p>
+          </section>
+          <section
+            class="level-two-objective is-locked"
+            id="level-two-objective"
+            aria-labelledby="level-two-objective-title"
+            aria-disabled="true"
+          >
+            <div class="objective-heading">
+              <span class="objective-level">LEVEL 2</span>
+              <h2 id="level-two-objective-title">Node synchronization</h2>
+            </div>
+            <p class="objective-copy">
+              Match both node speeds within 100 RPM, then keep moving for 1 second.
+            </p>
+            <div
+              class="objective-progress"
+              id="level-two-progress"
+              role="progressbar"
+              aria-label="Level 2 objective progress"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <span class="objective-progress-fill" id="level-two-progress-fill"></span>
+            </div>
+            <p class="objective-status" id="level-two-status" aria-live="polite">
+              LOCKED · COMPLETE LEVEL 1
             </p>
           </section>
           <div class="ride-controls" role="group" aria-label="Gondola controls">

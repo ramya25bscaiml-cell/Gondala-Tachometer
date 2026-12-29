@@ -7,3 +7,5 @@ The flywheel monitor displays simulated drive and return RPM while the gondola i
 The speed governor can run in AUTO mode, targeting 75% of the redline, or MANUAL mode, where the operator chooses a 200–1,800 RPM setpoint. The configured redline caps either mode.
 
 Level 1 teaches manual speed control: hold a 400–600 RPM speed while moving for one second to complete the objective.
+
+Completing Level 1 unlocks a two-node stage. Adjust Node 2's independent setpoint to synchronize drive and return speeds within 100 RPM, then hold both nodes in motion for one second.

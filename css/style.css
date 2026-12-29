@@ -814,6 +814,28 @@ body {
   opacity: .5;
 }
 
+.return-node-setting {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 7px;
+  color: #526e69;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+
+.return-node-setting strong {
+  color: #315653;
+}
+
+.return-node-setting input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  accent-color: #bd7149;
+  cursor: pointer;
+}
+
 .redline-meter {
   position: relative;
   height: 5px;
@@ -871,11 +893,16 @@ body {
   color: #ae4c40;
 }
 
-.level-objective {
+.level-objective,
+.level-two-objective {
   display: grid;
   min-width: 220px;
   max-width: 260px;
   gap: 6px;
+}
+
+.level-two-objective.is-locked {
+  opacity: .55;
 }
 
 .objective-heading {
@@ -1100,7 +1127,8 @@ body {
     justify-content: space-between;
   }
 
-  .level-objective {
+  .level-objective,
+  .level-two-objective {
     max-width: none;
   }
 }

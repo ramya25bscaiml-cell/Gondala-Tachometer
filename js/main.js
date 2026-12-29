@@ -2,6 +2,7 @@
 
 const scene = document.querySelector(".mountain-scene");
 const cabin = document.querySelector(".gondola-main");
+const returnCabin = document.querySelector(".gondola-far");
 const cable = document.querySelector(".cable-front");
 const status = document.querySelector("#ride-status");
 const pauseButton = document.querySelector(".pause-button");
@@ -17,13 +18,20 @@ const governorStateReadout = document.querySelector("#governor-state");
 const governorTargetReadout = document.querySelector("#governor-target");
 const manualSpeedInput = document.querySelector("#manual-speed");
 const manualSpeedReadout = document.querySelector("#manual-speed-value");
+const returnSpeedInput = document.querySelector("#return-node-speed");
+const returnSpeedReadout = document.querySelector("#return-node-speed-value");
 const objectiveProgress = document.querySelector("#objective-progress");
 const objectiveProgressFill = document.querySelector("#objective-progress-fill");
 const objectiveStatus = document.querySelector("#objective-status");
+const levelTwoObjective = document.querySelector("#level-two-objective");
+const levelTwoProgress = document.querySelector("#level-two-progress");
+const levelTwoProgressFill = document.querySelector("#level-two-progress-fill");
+const levelTwoStatus = document.querySelector("#level-two-status");
 
 if (
   !scene ||
   !cabin ||
+  !returnCabin ||
   !cable ||
   !status ||
   !pauseButton ||
@@ -39,15 +47,23 @@ if (
   !governorTargetReadout ||
   !manualSpeedInput ||
   !manualSpeedReadout ||
+  !returnSpeedInput ||
+  !returnSpeedReadout ||
   !objectiveProgress ||
   !objectiveProgressFill ||
-  !objectiveStatus
+  !objectiveStatus ||
+  !levelTwoObjective ||
+  !levelTwoProgress ||
+  !levelTwoProgressFill ||
+  !levelTwoStatus
 ) {
   throw new Error("Gondola controls could not be initialized.");
 }
 
 const minimumPosition = Number(cabin.getAttribute("aria-valuemin"));
 const maximumPosition = Number(cabin.getAttribute("aria-valuemax"));
+const returnMinimumPosition = 10;
+const returnMaximumPosition = 90;
 const cabinAnchorOffset = 66;
 const movementStep = 4;
 const flywheelRpmPerPositionPercentPerSecond = 40;
@@ -55,12 +71,17 @@ const automaticGovernorRatio = 0.75;
 const objectiveMinimumRpm = 400;
 const objectiveMaximumRpm = 600;
 const objectiveDurationMs = 1000;
+const nodeSyncToleranceRpm = 100;
+const nodeSyncDurationMs = 1000;
 const cableSlope = Math.tan((-8 * Math.PI) / 180);
 
 let position = (cabin.offsetLeft / scene.clientWidth) * 100;
+let returnPosition = (returnCabin.offsetLeft / scene.clientWidth) * 100;
+const pairedPositionTotal = position + returnPosition;
 let flywheelRedlineRpm = Number(redlineInput.value);
 let governingMode = governorModeInput.value;
 let manualSpeedRpm = Number(manualSpeedInput.value);
+let returnSpeedRpm = Number(returnSpeedInput.value);
 let direction = 0;
 let animationFrame = 0;
 let previousFrameTime = 0;
@@ -68,6 +89,8 @@ let isPaused = false;
 let activePointerId = null;
 let objectiveProgressMs = 0;
 let objectiveComplete = false;
+let levelTwoProgressMs = 0;
+let levelTwoComplete = false;
 
 function getRequestedFlywheelRpm() {
   return governingMode === "automatic"
@@ -77,6 +100,10 @@ function getRequestedFlywheelRpm() {
 
 function getGovernedFlywheelRpm() {
   return Math.min(getRequestedFlywheelRpm(), flywheelRedlineRpm);
+}
+
+function getGovernedReturnRpm() {
+  return Math.min(returnSpeedRpm, flywheelRedlineRpm);
 }
 
 function updateGovernorReadout() {
@@ -93,16 +120,17 @@ function updateGovernorReadout() {
 }
 
 function updateFlywheelMonitor(isMoving) {
-  const rpm = Math.round(isMoving ? getGovernedFlywheelRpm() : 0);
-  const redlineRatio = rpm / flywheelRedlineRpm;
+  const driveRpm = Math.round(isMoving ? getGovernedFlywheelRpm() : 0);
+  const returnRpm = Math.round(isMoving ? getGovernedReturnRpm() : 0);
+  const highestRpm = Math.max(driveRpm, returnRpm);
+  const redlineRatio = highestRpm / flywheelRedlineRpm;
   const isNearRedline = redlineRatio >= 0.9;
-  const isAtRedline = rpm >= flywheelRedlineRpm;
-  const isOverRedline = rpm > flywheelRedlineRpm;
+  const isAtRedline = highestRpm >= flywheelRedlineRpm;
+  const isOverRedline = highestRpm > flywheelRedlineRpm;
 
-  flywheelSpeedReadouts.forEach((readout) => {
-    readout.textContent = String(rpm);
-  });
-  redlineMeter.setAttribute("aria-valuenow", String(Math.min(rpm, flywheelRedlineRpm)));
+  flywheelSpeedReadouts[0].textContent = String(driveRpm);
+  flywheelSpeedReadouts[1].textContent = String(returnRpm);
+  redlineMeter.setAttribute("aria-valuenow", String(Math.min(highestRpm, flywheelRedlineRpm)));
   redlineMeterFill.style.width = `${Math.min(redlineRatio, 1) * 100}%`;
   redlineMeterFill.classList.toggle("is-near-redline", isNearRedline);
   redlineMeterFill.classList.toggle("is-over-redline", isOverRedline);
@@ -154,17 +182,78 @@ function updateLevelObjective(elapsed = 0) {
   }
 }
 
-function updatePosition(nextPosition) {
-  position = Math.min(maximumPosition, Math.max(minimumPosition, nextPosition));
+function updateLevelTwoObjective(elapsed = 0) {
+  if (!objectiveComplete) {
+    levelTwoProgressMs = 0;
+    levelTwoProgress.setAttribute("aria-valuenow", "0");
+    levelTwoProgressFill.style.width = "0%";
+    levelTwoStatus.textContent = "LOCKED · COMPLETE LEVEL 1";
+    levelTwoObjective.classList.add("is-locked");
+    levelTwoObjective.setAttribute("aria-disabled", "true");
+    return;
+  }
 
+  levelTwoObjective.classList.remove("is-locked");
+  levelTwoObjective.setAttribute("aria-disabled", "false");
+
+  if (levelTwoComplete) {
+    return;
+  }
+
+  const driveRpm = Math.round(getGovernedFlywheelRpm());
+  const returnRpm = Math.round(getGovernedReturnRpm());
+  const isSynchronized = Math.abs(driveRpm - returnRpm) <= nodeSyncToleranceRpm;
+  const isHoldingSynchronization =
+    direction !== 0 && !isPaused && driveRpm > 0 && returnRpm > 0 && isSynchronized;
+
+  levelTwoProgressMs = isHoldingSynchronization
+    ? Math.min(nodeSyncDurationMs, levelTwoProgressMs + elapsed)
+    : 0;
+
+  const progress = Math.round((levelTwoProgressMs / nodeSyncDurationMs) * 100);
+  levelTwoProgress.setAttribute("aria-valuenow", String(progress));
+  levelTwoProgressFill.style.width = `${progress}%`;
+
+  if (progress >= 100) {
+    levelTwoComplete = true;
+    levelTwoProgressFill.classList.add("is-complete");
+    levelTwoStatus.textContent = "NODES SYNCHRONIZED";
+    levelTwoStatus.classList.add("is-complete");
+  } else if (isHoldingSynchronization) {
+    levelTwoStatus.textContent = "HOLDING SYNCHRONIZATION";
+  } else if (!isSynchronized) {
+    levelTwoStatus.textContent = "ADJUST NODE 2 SETPOINT";
+  } else if (isPaused) {
+    levelTwoStatus.textContent = "RIDE PAUSED";
+  } else {
+    levelTwoStatus.textContent = "HOLD ARROWS / A–D";
+  }
+}
+
+function updateObjectives(elapsed = 0) {
+  updateLevelObjective(elapsed);
+  updateLevelTwoObjective(elapsed);
+}
+
+function updateCabinPosition(targetCabin, cabinPosition) {
+  const cabinScale = targetCabin.getBoundingClientRect().width / targetCabin.offsetWidth;
+  const cabinAnchorX = (cabinPosition / 100) * scene.clientWidth + cabinAnchorOffset * cabinScale;
   const cableCenterX = cable.offsetLeft + cable.offsetWidth / 2;
   const cableCenterY = cable.offsetTop + cable.offsetHeight / 2;
-  const cabinScale = cabin.getBoundingClientRect().width / cabin.offsetWidth;
-  const cabinAnchorX = (position / 100) * scene.clientWidth + cabinAnchorOffset * cabinScale;
   const cableY = cableCenterY + cableSlope * (cabinAnchorX - cableCenterX);
 
-  cabin.style.left = `${position}%`;
-  cabin.style.top = `${(cableY / scene.clientHeight) * 100}%`;
+  targetCabin.style.left = `${cabinPosition}%`;
+  targetCabin.style.top = `${(cableY / scene.clientHeight) * 100}%`;
+}
+
+function updatePosition(nextPosition, nextReturnPosition = pairedPositionTotal - nextPosition) {
+  position = Math.min(maximumPosition, Math.max(minimumPosition, nextPosition));
+  returnPosition = Math.min(
+    returnMaximumPosition,
+    Math.max(returnMinimumPosition, nextReturnPosition)
+  );
+  updateCabinPosition(cabin, position);
+  updateCabinPosition(returnCabin, returnPosition);
   cabin.setAttribute("aria-valuenow", String(Math.round(position)));
   cabin.setAttribute("aria-valuetext", `${Math.round(position)} percent along the cable`);
 }
@@ -180,7 +269,7 @@ function stopMovement() {
 
   scene.classList.remove("is-controlling");
   updateFlywheelMonitor(false);
-  updateLevelObjective();
+  updateObjectives();
 
   if (!isPaused && activePointerId === null) {
     status.textContent = "READY";
@@ -196,13 +285,20 @@ function animateMovement(timestamp) {
 
   if (previousFrameTime !== 0) {
     const elapsed = Math.min(timestamp - previousFrameTime, 50);
-    const movementSpeed = getGovernedFlywheelRpm() / flywheelRpmPerPositionPercentPerSecond;
-    updatePosition(position + direction * movementSpeed * (elapsed / 1000));
-    updateLevelObjective(elapsed);
+    const driveMovementSpeed = getGovernedFlywheelRpm() / flywheelRpmPerPositionPercentPerSecond;
+    const returnMovementSpeed = getGovernedReturnRpm() / flywheelRpmPerPositionPercentPerSecond;
+    const elapsedSeconds = elapsed / 1000;
+    updatePosition(
+      position + direction * driveMovementSpeed * elapsedSeconds,
+      returnPosition - direction * returnMovementSpeed * elapsedSeconds
+    );
+    updateObjectives(elapsed);
 
     if (
       (position === minimumPosition && direction < 0) ||
-      (position === maximumPosition && direction > 0)
+      (position === maximumPosition && direction > 0) ||
+      (returnPosition === returnMinimumPosition && direction > 0) ||
+      (returnPosition === returnMaximumPosition && direction < 0)
     ) {
       stopMovement();
       return;
@@ -222,7 +318,7 @@ function startMovement(nextDirection) {
   scene.classList.add("is-controlling");
   status.textContent = nextDirection < 0 ? "MOVING LEFT" : "MOVING RIGHT";
   updateFlywheelMonitor(true);
-  updateLevelObjective();
+  updateObjectives();
 
   if (!animationFrame) {
     animationFrame = requestAnimationFrame(animateMovement);
@@ -262,9 +358,10 @@ updatePosition(position);
 redlineLimitReadout.textContent = flywheelRedlineRpm.toLocaleString();
 redlineMeter.setAttribute("aria-valuemax", String(flywheelRedlineRpm));
 manualSpeedReadout.textContent = manualSpeedRpm.toLocaleString();
+returnSpeedReadout.textContent = returnSpeedRpm.toLocaleString();
 updateGovernorReadout();
 updateFlywheelMonitor(false);
-updateLevelObjective();
+updateObjectives();
 
 redlineInput.addEventListener("input", () => {
   flywheelRedlineRpm = Number(redlineInput.value);
@@ -272,14 +369,14 @@ redlineInput.addEventListener("input", () => {
   redlineMeter.setAttribute("aria-valuemax", String(flywheelRedlineRpm));
   updateGovernorReadout();
   updateFlywheelMonitor(scene.classList.contains("is-controlling"));
-  updateLevelObjective();
+  updateObjectives();
 });
 
 governorModeInput.addEventListener("change", () => {
   governingMode = governorModeInput.value;
   updateGovernorReadout();
   updateFlywheelMonitor(scene.classList.contains("is-controlling"));
-  updateLevelObjective();
+  updateObjectives();
 });
 
 manualSpeedInput.addEventListener("input", () => {
@@ -287,7 +384,14 @@ manualSpeedInput.addEventListener("input", () => {
   manualSpeedReadout.textContent = manualSpeedRpm.toLocaleString();
   updateGovernorReadout();
   updateFlywheelMonitor(scene.classList.contains("is-controlling"));
-  updateLevelObjective();
+  updateObjectives();
+});
+
+returnSpeedInput.addEventListener("input", () => {
+  returnSpeedRpm = Number(returnSpeedInput.value);
+  returnSpeedReadout.textContent = returnSpeedRpm.toLocaleString();
+  updateFlywheelMonitor(scene.classList.contains("is-controlling"));
+  updateObjectives();
 });
 
 moveButtons.forEach((button) => {
@@ -385,4 +489,4 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-window.addEventListener("resize", () => updatePosition(position));
+window.addEventListener("resize", () => updatePosition(position, returnPosition));
