@@ -521,7 +521,6 @@ function getSweptBounds(start, end) {
 }
 
 function rectanglesOverlap(first, second) {
-
   return (
     first.left < second.right &&
     first.right > second.left &&
