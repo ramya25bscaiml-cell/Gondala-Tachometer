@@ -291,10 +291,20 @@ body {
   width: 110%;
   height: 3px;
   border-radius: 50%;
-  background: #334c4c;
+  background: repeating-linear-gradient(
+    90deg,
+    #263f40 0 15px,
+    #9aa99b 15px 18px,
+    #263f40 18px 34px
+  );
+  background-size: 34px 3px;
   transform: rotate(-8deg);
   transform-origin: center;
   box-shadow: 0 2px 3px rgb(20 49 51 / 15%);
+}
+
+.cable-front {
+  animation: cable-advance .7s linear infinite;
 }
 
 .cable-back {
@@ -311,13 +321,13 @@ body {
 }
 
 .gondola-main {
-  top: 7%;
+  top: 10%;
   left: 60%;
 }
 
 .gondola-far {
   top: 13%;
-  left: 30%;
+  left: 45%;
   opacity: .9;
   transform: scale(.7);
   transform-origin: top center;
@@ -336,24 +346,37 @@ body {
   background: #d3ded5;
 }
 
-.cabin-grip::before,
-.cabin-grip::after {
+.sheave-wheel {
   position: absolute;
-  top: 1px;
-  width: 7px;
-  height: 7px;
+  top: 18px;
+  width: 15px;
+  height: 15px;
   border: 2px solid #294646;
   border-radius: 50%;
-  background: #d3ded5;
-  content: "";
+  background: repeating-conic-gradient(#d5d9c8 0deg 12deg, #58736d 12deg 45deg);
+  box-shadow: 0 1px 3px rgb(23 51 49 / 35%), inset 0 0 0 1px rgb(255 255 255 / 28%);
+  animation: sheave-spin .7s linear infinite;
 }
 
-.cabin-grip::before {
+.sheave-wheel-left {
   left: 2px;
 }
 
-.cabin-grip::after {
+.sheave-wheel-right {
   right: 2px;
+}
+
+.sheave-wheel::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 5px;
+  height: 5px;
+  border: 1px solid #294646;
+  border-radius: 50%;
+  background: #e4d7b4;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 32%);
+  content: "";
 }
 
 .cabin-hanger {
@@ -727,6 +750,18 @@ body {
   }
 }
 
+@keyframes cable-advance {
+  to {
+    background-position: 34px 0;
+  }
+}
+
+@keyframes sheave-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (max-width: 650px) {
   .game {
     padding: 8px;
@@ -782,14 +817,14 @@ body {
   }
 
   .gondola-main {
-    top: 14%;
+    top: 18%;
     left: 65%;
     transform: scale(.78);
     transform-origin: top left;
   }
 
   .gondola-far {
-    top: 23%;
+    top: 20%;
     left: 30%;
     transform: scale(.52);
     transform-origin: top left;
