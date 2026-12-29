@@ -1,0 +1,18 @@
+:root {
+  color-scheme: light;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #f3f5f7;
+  color: #17212b;
+}
+
+.game {
+  padding: 2rem;
+  text-align: center;
+}
