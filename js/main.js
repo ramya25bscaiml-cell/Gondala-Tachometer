@@ -3,6 +3,18 @@
 const scene = document.querySelector(".mountain-scene");
 const operatorConsole = document.querySelector("#operator-console");
 const operatorConsoleReadout = document.querySelector("#operator-console-readout");
+const hubSpeedIndicator = document.querySelector("#hub-speed-indicator");
+const hubSpeedValue = document.querySelector("#hub-speed-value");
+const hubSpeedMeter = document.querySelector("#hub-speed-meter");
+const hubSpeedFill = document.querySelector("#hub-speed-fill");
+const hubWaterIndicator = document.querySelector("#hub-water-indicator");
+const hubWaterValue = document.querySelector("#hub-water-value");
+const hubWaterCaption = document.querySelector("#hub-water-caption");
+const hubWaterMeter = document.querySelector("#hub-water-meter");
+const hubWaterFill = document.querySelector("#hub-water-fill");
+const hubStabilityIndicator = document.querySelector("#hub-stability-indicator");
+const hubStabilityValue = document.querySelector("#hub-stability-value");
+const hubStabilityCaption = document.querySelector("#hub-stability-caption");
 const cabin = document.querySelector(".gondola-main");
 const returnCabin = document.querySelector(".gondola-far");
 const relayAssembly = document.querySelector("#relay-assembly");
@@ -55,6 +67,18 @@ if (
   !scene ||
   !operatorConsole ||
   !operatorConsoleReadout ||
+  !hubSpeedIndicator ||
+  !hubSpeedValue ||
+  !hubSpeedMeter ||
+  !hubSpeedFill ||
+  !hubWaterIndicator ||
+  !hubWaterValue ||
+  !hubWaterCaption ||
+  !hubWaterMeter ||
+  !hubWaterFill ||
+  !hubStabilityIndicator ||
+  !hubStabilityValue ||
+  !hubStabilityCaption ||
   !cabin ||
   !returnCabin ||
   !relayAssembly ||
@@ -167,17 +191,85 @@ let windSpeedKph = minimumWindSpeedKph;
 let windDirection = "EASTERLY";
 let isCompactConsole = window.matchMedia("(max-width: 1100px)").matches;
 
+function getHubStabilityStatus() {
+  const nodeRpms = [
+    getGovernedFlywheelRpm(),
+    getGovernedReturnRpm(),
+    getGovernedRelayRpm()
+  ];
+  const rpmSpread = Math.max(...nodeRpms) - Math.min(...nodeRpms);
+
+  if (activeCollision) {
+    return { state: "danger", value: "UNSTABLE", caption: "COLLISION DETECTED" };
+  }
+  if (waterLevel >= 40) {
+    return { state: "danger", value: "UNSTABLE", caption: "CRITICAL WATER" };
+  }
+  if (windSpeedKph >= 24) {
+    return { state: "caution", value: "CAUTION", caption: "HIGH CROSSWIND" };
+  }
+  if (waterLevel >= 30) {
+    return { state: "caution", value: "CAUTION", caption: "HIGH WATER" };
+  }
+  if (isLeverSubmerged) {
+    return { state: "caution", value: "CAUTION", caption: "LEVER SUBMERGED" };
+  }
+  if (rpmSpread > nodeSyncToleranceRpm) {
+    return { state: "caution", value: "CAUTION", caption: `NODE SPREAD ${rpmSpread} RPM` };
+  }
+
+  return { state: "normal", value: "STABLE", caption: "NODES BALANCED" };
+}
+
+function updateHubInterface(stability = getHubStabilityStatus()) {
+  const nodeRpms = Array.from(flywheelSpeedReadouts).map((readout) =>
+    Number(readout.textContent)
+  );
+  const averageRpm = Math.round(nodeRpms.reduce((total, rpm) => total + rpm, 0) / nodeRpms.length);
+  const highestRpm = Math.max(...nodeRpms);
+  const speedState = highestRpm >= flywheelRedlineRpm
+    ? "danger"
+    : highestRpm >= flywheelRedlineRpm * 0.9
+      ? "caution"
+      : "normal";
+
+  hubSpeedValue.textContent = averageRpm.toLocaleString();
+  hubSpeedMeter.setAttribute("aria-valuemax", String(flywheelRedlineRpm));
+  hubSpeedMeter.setAttribute(
+    "aria-valuenow",
+    String(Math.min(highestRpm, flywheelRedlineRpm))
+  );
+  hubSpeedFill.style.width = `${Math.min(highestRpm / flywheelRedlineRpm, 1) * 100}%`;
+  hubSpeedIndicator.dataset.state = speedState;
+
+  hubWaterValue.textContent = `${waterLevel.toFixed(1)}%`;
+  hubWaterCaption.textContent = waterLevelStatus.textContent;
+  hubWaterMeter.setAttribute("aria-valuenow", waterLevel.toFixed(1));
+  hubWaterFill.style.width = `${(waterLevel / maximumWaterLevel) * 100}%`;
+  hubWaterIndicator.dataset.state = waterLevel >= 40
+    ? "danger"
+    : waterLevel >= 30
+      ? "caution"
+      : "normal";
+
+  hubStabilityValue.textContent = stability.value;
+  hubStabilityCaption.textContent = stability.caption;
+  hubStabilityIndicator.dataset.state = stability.state;
+}
+
 function updateOperatorConsoleSummary() {
+  const stability = getHubStabilityStatus();
   const summary =
     `MODE ${governingMode.toUpperCase()} · DRIVE ${flywheelSpeedReadouts[0].textContent} · ` +
     `RETURN ${flywheelSpeedReadouts[1].textContent} · RELAY ${flywheelSpeedReadouts[2].textContent} · ` +
     `WATER ${waterLevel.toFixed(1)}% · ` +
     `${isLeverSubmerged ? "LEVER SUBMERGED" : isWaterPumpOn ? "PUMP ON" : "PUMP OFF"} · ` +
-    `WIND ${windSpeedKph} KM/H ${windDirection}`;
+    `WIND ${windSpeedKph} KM/H ${windDirection} · HUB ${stability.value}`;
 
   if (operatorConsoleReadout.textContent !== summary) {
     operatorConsoleReadout.textContent = summary;
   }
+  updateHubInterface(stability);
 }
 
 function getRequestedFlywheelRpm() {
@@ -591,6 +683,7 @@ function updateCollisionState(collision) {
     collisionAlert.textContent =
       `COLLISION DETECTED: ${collision.message}. Reposition to clear.`;
     status.textContent = "COLLISION DETECTED";
+    updateOperatorConsoleSummary();
   } else if (previousCollision) {
     collisionAlert.textContent = "";
     status.textContent = isPaused
@@ -600,6 +693,7 @@ function updateCollisionState(collision) {
         : activePointerId !== null
           ? "POSITIONING"
           : "COLLISION CLEARED";
+    updateOperatorConsoleSummary();
   }
 }
 
