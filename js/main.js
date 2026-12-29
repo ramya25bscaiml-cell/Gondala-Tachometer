@@ -6,8 +6,27 @@ const cable = document.querySelector(".cable-front");
 const status = document.querySelector("#ride-status");
 const pauseButton = document.querySelector(".pause-button");
 const moveButtons = document.querySelectorAll(".control-button[data-move]");
+const flywheelSpeedReadouts = document.querySelectorAll(".flywheel-speed");
+const redlineMeter = document.querySelector("#redline-meter");
+const redlineMeterFill = document.querySelector("#redline-meter-fill");
+const redlineLimitReadout = document.querySelector("#redline-limit");
+const redlineInput = document.querySelector("#redline-setting");
+const flywheelStatus = document.querySelector("#flywheel-status");
 
-if (!scene || !cabin || !cable || !status || !pauseButton || moveButtons.length !== 2) {
+if (
+  !scene ||
+  !cabin ||
+  !cable ||
+  !status ||
+  !pauseButton ||
+  moveButtons.length !== 2 ||
+  flywheelSpeedReadouts.length !== 2 ||
+  !redlineMeter ||
+  !redlineMeterFill ||
+  !redlineLimitReadout ||
+  !redlineInput ||
+  !flywheelStatus
+) {
   throw new Error("Gondola controls could not be initialized.");
 }
 
@@ -16,14 +35,38 @@ const maximumPosition = Number(cabin.getAttribute("aria-valuemax"));
 const cabinAnchorOffset = 66;
 const movementSpeed = 20;
 const movementStep = 4;
+const flywheelRpmPerPositionPercentPerSecond = 40;
 const cableSlope = Math.tan((-8 * Math.PI) / 180);
 
 let position = (cabin.offsetLeft / scene.clientWidth) * 100;
+let flywheelRedlineRpm = Number(redlineInput.value);
 let direction = 0;
 let animationFrame = 0;
 let previousFrameTime = 0;
 let isPaused = false;
 let activePointerId = null;
+
+function updateFlywheelMonitor(isMoving) {
+  const rpm = Math.round(isMoving ? movementSpeed * flywheelRpmPerPositionPercentPerSecond : 0);
+  const redlineRatio = rpm / flywheelRedlineRpm;
+  const isNearRedline = redlineRatio >= 0.9;
+  const isOverRedline = rpm >= flywheelRedlineRpm;
+
+  flywheelSpeedReadouts.forEach((readout) => {
+    readout.textContent = String(rpm);
+  });
+  redlineMeter.setAttribute("aria-valuenow", String(Math.min(rpm, flywheelRedlineRpm)));
+  redlineMeterFill.style.width = `${Math.min(redlineRatio, 1) * 100}%`;
+  redlineMeterFill.classList.toggle("is-near-redline", isNearRedline);
+  redlineMeterFill.classList.toggle("is-over-redline", isOverRedline);
+  flywheelStatus.textContent = isOverRedline
+    ? "REDLINE EXCEEDED"
+    : isNearRedline
+      ? "APPROACHING REDLINE"
+      : "WITHIN LIMIT";
+  flywheelStatus.classList.toggle("is-redline-warning", isNearRedline);
+  flywheelStatus.setAttribute("aria-live", isNearRedline ? "assertive" : "polite");
+}
 
 function updatePosition(nextPosition) {
   position = Math.min(maximumPosition, Math.max(minimumPosition, nextPosition));
@@ -50,6 +93,7 @@ function stopMovement() {
   }
 
   scene.classList.remove("is-controlling");
+  updateFlywheelMonitor(false);
 
   if (!isPaused && activePointerId === null) {
     status.textContent = "READY";
@@ -88,6 +132,7 @@ function startMovement(nextDirection) {
   direction = nextDirection;
   scene.classList.add("is-controlling");
   status.textContent = nextDirection < 0 ? "MOVING LEFT" : "MOVING RIGHT";
+  updateFlywheelMonitor(true);
 
   if (!animationFrame) {
     animationFrame = requestAnimationFrame(animateMovement);
@@ -116,6 +161,7 @@ function stopDragging() {
 
   activePointerId = null;
   scene.classList.remove("is-controlling");
+  updateFlywheelMonitor(false);
 
   if (!isPaused) {
     status.textContent = "READY";
@@ -123,6 +169,16 @@ function stopDragging() {
 }
 
 updatePosition(position);
+redlineLimitReadout.textContent = flywheelRedlineRpm.toLocaleString();
+redlineMeter.setAttribute("aria-valuemax", String(flywheelRedlineRpm));
+updateFlywheelMonitor(false);
+
+redlineInput.addEventListener("input", () => {
+  flywheelRedlineRpm = Number(redlineInput.value);
+  redlineLimitReadout.textContent = flywheelRedlineRpm.toLocaleString();
+  redlineMeter.setAttribute("aria-valuemax", String(flywheelRedlineRpm));
+  updateFlywheelMonitor(scene.classList.contains("is-controlling"));
+});
 
 moveButtons.forEach((button) => {
   button.addEventListener("click", () => {
@@ -147,6 +203,7 @@ cabin.addEventListener("pointerdown", (event) => {
   cabin.focus({ preventScroll: true });
   scene.classList.add("is-controlling");
   status.textContent = "POSITIONING";
+  updateFlywheelMonitor(true);
 });
 
 cabin.addEventListener("pointermove", (event) => {

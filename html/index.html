@@ -119,6 +119,32 @@
             <span class="weather-sun" aria-hidden="true"></span>
             <span><strong>14°</strong><small>CLEAR SKIES</small></span>
           </div>
+          <section class="flywheel-monitor" aria-labelledby="flywheel-title">
+            <h2 id="flywheel-title">FLYWHEEL MONITOR</h2>
+            <div class="flywheel-readings">
+              <span>DRIVE <strong class="flywheel-speed">0</strong> RPM</span>
+              <span>RETURN <strong class="flywheel-speed">0</strong> RPM</span>
+            </div>
+            <div
+              class="redline-meter"
+              id="redline-meter"
+              role="meter"
+              aria-label="Flywheel speed relative to redline"
+              aria-valuemin="0"
+              aria-valuemax="1200"
+              aria-valuenow="0"
+            >
+              <span class="redline-meter-fill" id="redline-meter-fill"></span>
+            </div>
+            <p class="redline-label">
+              REDLINE <strong id="redline-limit">1,200</strong> RPM
+              <span class="flywheel-status" id="flywheel-status" aria-live="polite">WITHIN LIMIT</span>
+            </p>
+            <label class="redline-setting" for="redline-setting">
+              SET LIMIT
+              <input id="redline-setting" type="range" min="600" max="1800" step="100" value="1200" />
+            </label>
+          </section>
           <div class="ride-controls" role="group" aria-label="Gondola controls">
             <div class="control-buttons">
               <button type="button" class="control-button" data-move="-1" aria-label="Move gondola left">
