@@ -563,6 +563,7 @@ function updateLevelObjective(elapsed = 0) {
     objectiveProgressFill.classList.add("is-complete");
     objectiveStatus.textContent = "OBJECTIVE COMPLETE";
     objectiveStatus.classList.add("is-complete");
+    completeLevelOne();
   } else if (isHoldingTargetSpeed) {
     objectiveStatus.textContent = "HOLDING SPEED";
   } else if (governingMode !== "manual") {
@@ -617,6 +618,7 @@ function updateLevelTwoObjective(elapsed = 0) {
     levelTwoProgressFill.classList.add("is-complete");
     levelTwoStatus.textContent = "NODES SYNCHRONIZED";
     levelTwoStatus.classList.add("is-complete");
+    completeLevelTwo();
   } else if (isHoldingSynchronization) {
     levelTwoStatus.textContent = "HOLDING SYNCHRONIZATION";
   } else if (!isSynchronized) {
@@ -631,6 +633,184 @@ function updateLevelTwoObjective(elapsed = 0) {
 function updateObjectives(elapsed = 0) {
   updateLevelObjective(elapsed);
   updateLevelTwoObjective(elapsed);
+}
+
+function updatePauseControl() {
+  scene.classList.toggle("is-paused", isPaused);
+  pauseButton.setAttribute("aria-pressed", String(isPaused));
+  pauseButton.setAttribute("aria-label", isPaused ? "Resume ride" : "Pause ride");
+  pauseButton.querySelector(".control-symbol").textContent = isPaused ? "▶" : "Ⅱ";
+}
+
+function showGameOverlay(kicker, title, copy, actionLabel) {
+  gameOverlayKicker.textContent = kicker;
+  gameOverlayTitle.textContent = title;
+  gameOverlayCopy.textContent = copy;
+  gameOverlayAction.textContent = actionLabel;
+  if (!gameOverlay.open) {
+    gameOverlay.showModal();
+  }
+  gameOverlayAction.focus();
+}
+
+function completeLevelOne() {
+  if (gameStage !== "level1") {
+    return;
+  }
+
+  gameStage = "level1complete";
+  togglePause();
+  status.textContent = "LEVEL 1 COMPLETE";
+  showGameOverlay(
+    "STAGE 1 COMPLETE",
+    "A steady hand.",
+    "Manual speed control mastered. The three-node synchronization stage is ready.",
+    "START LEVEL 2"
+  );
+}
+
+function completeLevelTwo() {
+  if (gameStage !== "level2") {
+    return;
+  }
+
+  gameStage = "won";
+  togglePause();
+  status.textContent = "SUMMIT REACHED";
+  showGameOverlay(
+    "ALL STAGES COMPLETE",
+    "Summit reached.",
+    "All three assemblies held synchronization. You completed the mountain route.",
+    "PLAY AGAIN"
+  );
+}
+
+function endGame() {
+  if (gameStage !== "level1" && gameStage !== "level2") {
+    return;
+  }
+
+  gameStage = "lost";
+  togglePause();
+  status.textContent = "GAME OVER";
+  showSystemNotification("GAME OVER — critical water level reached.", "danger");
+  showGameOverlay(
+    "RUN ENDED",
+    "The water rose too high.",
+    "The flood reached the 45% limit. Restart the route and use the drain pump earlier.",
+    "RESTART GAME"
+  );
+}
+
+function restoreStartingPositions() {
+  position = initialPosition;
+  returnPosition = initialReturnPosition;
+  updateCabinPosition(cabin, position);
+  updateCabinPosition(returnCabin, returnPosition);
+  updateRelayAssemblyPosition();
+  cabin.setAttribute("aria-valuenow", String(Math.round(position)));
+  cabin.setAttribute("aria-valuetext", `${Math.round(position)} percent along the cable`);
+  updateCollisionState(null);
+}
+
+function startLevelTwo() {
+  gameOverlay.close();
+  gameStage = "level2";
+  isPaused = false;
+  updatePauseControl();
+  status.textContent = "LEVEL 2 READY";
+
+  waterLevel = initialWaterLevel;
+  waterCycleElapsedMs = 0;
+  previousWaterFrameTime = 0;
+  lastEnvironmentRenderTime = 0;
+  lastWaterDisplayTime = 0;
+  isWaterPumpOn = false;
+  waterPumpSwitch.setAttribute("aria-checked", "false");
+  waterPumpLabel.textContent = "PUMP OFF";
+  governingMode = "automatic";
+  governorModeSwitch.setAttribute("aria-checked", "true");
+  manualSpeedRpm = Number(manualSpeedInput.value);
+  returnSpeedRpm = 900;
+  relaySpeedRpm = 900;
+  returnSpeedInput.value = String(returnSpeedRpm);
+  relaySpeedInput.value = String(relaySpeedRpm);
+  returnSpeedReadout.textContent = String(returnSpeedRpm);
+  relaySpeedReadout.textContent = String(relaySpeedRpm);
+  levelTwoProgressMs = 0;
+  levelTwoProgress.setAttribute("aria-valuenow", "0");
+  levelTwoProgressFill.style.width = "0%";
+  levelTwoProgressFill.classList.remove("is-complete");
+  levelTwoStatus.classList.remove("is-complete");
+  restoreStartingPositions();
+  updateGovernorReadout();
+  updateFlywheelMonitor(false);
+  updateWaterLevelDisplay();
+  updateWindEffects();
+  updateObjectives();
+}
+
+function resetGame() {
+  if (gameOverlay.open) {
+    gameOverlay.close();
+  }
+  window.clearTimeout(notificationTimeout);
+  systemNotification.hidden = true;
+  systemNotification.textContent = "";
+  gameStage = "level1";
+  isPaused = false;
+  direction = 0;
+  activePointerId = null;
+  objectiveProgressMs = 0;
+  objectiveComplete = false;
+  levelTwoProgressMs = 0;
+  levelTwoComplete = false;
+  waterLevel = initialWaterLevel;
+  previousWaterFrameTime = 0;
+  lastEnvironmentRenderTime = 0;
+  lastWaterDisplayTime = 0;
+  waterCycleElapsedMs = 0;
+  windCycleElapsedMs = 0;
+  isLeverSubmerged = false;
+  isWaterPumpOn = false;
+  windForce = 0;
+  redlineWarningState = "normal";
+  waterWarningState = "normal";
+  flywheelRedlineRpm = 1200;
+  redlineInput.value = "1200";
+  manualSpeedRpm = 800;
+  manualSpeedInput.value = "800";
+  governingMode = "automatic";
+  governorModeSwitch.setAttribute("aria-checked", "true");
+  returnSpeedRpm = 900;
+  returnSpeedInput.value = "900";
+  relaySpeedRpm = 900;
+  relaySpeedInput.value = "900";
+  manualSpeedReadout.textContent = "800";
+  returnSpeedReadout.textContent = "900";
+  relaySpeedReadout.textContent = "900";
+  objectiveProgress.setAttribute("aria-valuenow", "0");
+  objectiveProgressFill.style.width = "0%";
+  objectiveProgressFill.classList.remove("is-complete");
+  objectiveStatus.textContent = "SELECT MANUAL";
+  objectiveStatus.classList.remove("is-complete");
+  levelTwoProgress.setAttribute("aria-valuenow", "0");
+  levelTwoProgressFill.style.width = "0%";
+  levelTwoProgressFill.classList.remove("is-complete");
+  levelTwoStatus.textContent = "LOCKED · COMPLETE LEVEL 1";
+  levelTwoStatus.classList.remove("is-complete");
+  levelTwoObjective.classList.add("is-locked");
+  levelTwoObjective.setAttribute("aria-disabled", "true");
+  updatePauseControl();
+  stopMovement();
+  restoreStartingPositions();
+  updateGovernorReadout();
+  updateFlywheelMonitor(false);
+  updateObjectives();
+  updateWaterLevelDisplay();
+  updateWindEffects();
+  status.textContent = "READY";
+  updateAudioMix();
 }
 
 function updateWaterLevelDisplay() {
@@ -1001,7 +1181,7 @@ function animateMovement(timestamp) {
 }
 
 function startMovement(nextDirection) {
-  if (isPaused) {
+  if (isPaused || (gameStage !== "level1" && gameStage !== "level2")) {
     return;
   }
 
@@ -1024,16 +1204,14 @@ function togglePause() {
     stopDragging();
   }
 
-  scene.classList.toggle("is-paused", isPaused);
-  pauseButton.setAttribute("aria-pressed", String(isPaused));
-  pauseButton.setAttribute("aria-label", isPaused ? "Resume ride" : "Pause ride");
-  pauseButton.querySelector(".control-symbol").textContent = isPaused ? "▶" : "Ⅱ";
+  updatePauseControl();
   status.textContent = isPaused
     ? "PAUSED"
     : activeCollision
       ? "COLLISION DETECTED"
       : "READY";
   updateWaterLevelDisplay();
+  updateAudioMix();
 }
 
 function stopDragging() {
@@ -1063,6 +1241,28 @@ updateObjectives();
 updateWaterLevelDisplay();
 updateWindEffects();
 requestAnimationFrame(animateWaterLevel);
+
+soundToggle.addEventListener("click", () => {
+  setAudioEnabled(!isAudioEnabled).catch((error) => {
+    isAudioEnabled = false;
+    soundToggle.setAttribute("aria-pressed", "false");
+    soundToggle.setAttribute("aria-label", "Enable sounds");
+    soundToggle.textContent = "SOUND OFF";
+    showSystemNotification(`SOUND UNAVAILABLE — ${error.message}`, "caution");
+  });
+});
+
+gameOverlayAction.addEventListener("click", () => {
+  if (gameStage === "level1complete") {
+    startLevelTwo();
+  } else {
+    resetGame();
+  }
+});
+
+gameOverlay.addEventListener("cancel", (event) => {
+  event.preventDefault();
+});
 
 redlineInput.addEventListener("input", () => {
   flywheelRedlineRpm = Number(redlineInput.value);
@@ -1111,7 +1311,7 @@ waterPumpSwitch.addEventListener("click", () => {
 
 moveButtons.forEach((button) => {
   button.addEventListener("click", () => {
-    if (!isPaused) {
+    if (!isPaused && (gameStage === "level1" || gameStage === "level2")) {
       const hadCollision = Boolean(activeCollision);
       const positionIsSafe = updatePosition(
         position + Number(button.dataset.move) * movementStep
@@ -1129,7 +1329,11 @@ moveButtons.forEach((button) => {
 pauseButton.addEventListener("click", togglePause);
 
 cabin.addEventListener("pointerdown", (event) => {
-  if (isPaused || (event.pointerType === "mouse" && event.button !== 0)) {
+  if (
+    isPaused ||
+    (gameStage !== "level1" && gameStage !== "level2") ||
+    (event.pointerType === "mouse" && event.button !== 0)
+  ) {
     return;
   }
 
@@ -1185,7 +1389,7 @@ document.addEventListener("keydown", (event) => {
   } else if (key === "home" || key === "end") {
     event.preventDefault();
 
-    if (!isPaused) {
+    if (!isPaused && (gameStage === "level1" || gameStage === "level2")) {
       stopMovement();
       const hadCollision = Boolean(activeCollision);
       const positionIsSafe = updatePosition(key === "home" ? minimumPosition : maximumPosition);
