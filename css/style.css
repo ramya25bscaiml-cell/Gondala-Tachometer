@@ -286,7 +286,7 @@ body {
 
 .cable {
   position: absolute;
-  top: 34%;
+  top: 13%;
   left: -3%;
   width: 110%;
   height: 3px;
@@ -298,14 +298,14 @@ body {
 }
 
 .cable-back {
-  top: 32.8%;
+  top: 11.8%;
   height: 1px;
   background: rgb(51 76 76 / 38%);
 }
 
 .gondola {
   position: absolute;
-  top: 28%;
+  top: 7%;
   left: 60%;
   width: 105px;
   height: 132px;
@@ -613,18 +613,18 @@ body {
   }
 
   .gondola {
-    top: 39%;
+    top: 14%;
     left: 65%;
     transform: scale(.78);
     transform-origin: top left;
   }
 
   .cable {
-    top: 44%;
+    top: 20%;
   }
 
   .cable-back {
-    top: calc(44% - 8px);
+    top: calc(20% - 8px);
   }
 
   .station {
