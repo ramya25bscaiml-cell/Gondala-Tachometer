@@ -783,11 +783,14 @@ waterPumpSwitch.addEventListener("click", () => {
 moveButtons.forEach((button) => {
   button.addEventListener("click", () => {
     if (!isPaused) {
+      const hadCollision = Boolean(activeCollision);
       const positionIsSafe = updatePosition(
         position + Number(button.dataset.move) * movementStep
       );
 
-      if (positionIsSafe && !activeCollision) {
+      if (!positionIsSafe) {
+        stopMovement();
+      } else if (!hadCollision && !activeCollision) {
         status.textContent = "READY";
       }
     }
@@ -855,9 +858,10 @@ document.addEventListener("keydown", (event) => {
 
     if (!isPaused) {
       stopMovement();
+      const hadCollision = Boolean(activeCollision);
       const positionIsSafe = updatePosition(key === "home" ? minimumPosition : maximumPosition);
 
-      if (positionIsSafe && !activeCollision) {
+      if (positionIsSafe && !hadCollision && !activeCollision) {
         status.textContent = "READY";
       }
     }
@@ -885,7 +889,9 @@ document.addEventListener("visibilitychange", () => {
 });
 
 window.addEventListener("resize", () => {
-  updatePosition(position, returnPosition);
+  if (!updatePosition(position, returnPosition)) {
+    stopMovement();
+  }
 
   const isNowCompact = window.matchMedia("(max-width: 1100px)").matches;
 
