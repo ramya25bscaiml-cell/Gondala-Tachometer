@@ -12,6 +12,11 @@ const redlineMeterFill = document.querySelector("#redline-meter-fill");
 const redlineLimitReadout = document.querySelector("#redline-limit");
 const redlineInput = document.querySelector("#redline-setting");
 const flywheelStatus = document.querySelector("#flywheel-status");
+const governorModeInput = document.querySelector("#governor-mode");
+const governorStateReadout = document.querySelector("#governor-state");
+const governorTargetReadout = document.querySelector("#governor-target");
+const manualSpeedInput = document.querySelector("#manual-speed");
+const manualSpeedReadout = document.querySelector("#manual-speed-value");
 
 if (
   !scene ||
@@ -25,7 +30,12 @@ if (
   !redlineMeterFill ||
   !redlineLimitReadout ||
   !redlineInput ||
-  !flywheelStatus
+  !flywheelStatus ||
+  !governorModeInput ||
+  !governorStateReadout ||
+  !governorTargetReadout ||
+  !manualSpeedInput ||
+  !manualSpeedReadout
 ) {
   throw new Error("Gondola controls could not be initialized.");
 }
@@ -33,24 +43,50 @@ if (
 const minimumPosition = Number(cabin.getAttribute("aria-valuemin"));
 const maximumPosition = Number(cabin.getAttribute("aria-valuemax"));
 const cabinAnchorOffset = 66;
-const movementSpeed = 20;
 const movementStep = 4;
 const flywheelRpmPerPositionPercentPerSecond = 40;
+const automaticGovernorRatio = 0.75;
 const cableSlope = Math.tan((-8 * Math.PI) / 180);
 
 let position = (cabin.offsetLeft / scene.clientWidth) * 100;
 let flywheelRedlineRpm = Number(redlineInput.value);
+let governingMode = governorModeInput.value;
+let manualSpeedRpm = Number(manualSpeedInput.value);
 let direction = 0;
 let animationFrame = 0;
 let previousFrameTime = 0;
 let isPaused = false;
 let activePointerId = null;
 
+function getRequestedFlywheelRpm() {
+  return governingMode === "automatic"
+    ? flywheelRedlineRpm * automaticGovernorRatio
+    : manualSpeedRpm;
+}
+
+function getGovernedFlywheelRpm() {
+  return Math.min(getRequestedFlywheelRpm(), flywheelRedlineRpm);
+}
+
+function updateGovernorReadout() {
+  const requestedRpm = Math.round(getRequestedFlywheelRpm());
+  const governedRpm = Math.round(getGovernedFlywheelRpm());
+
+  governorTargetReadout.textContent = String(governedRpm);
+  governorStateReadout.textContent = governingMode === "automatic"
+    ? "AUTO TARGET"
+    : requestedRpm > governedRpm
+      ? "MANUAL SETPOINT CAPPED AT"
+      : "MANUAL TARGET";
+  manualSpeedInput.disabled = governingMode === "automatic";
+}
+
 function updateFlywheelMonitor(isMoving) {
-  const rpm = Math.round(isMoving ? movementSpeed * flywheelRpmPerPositionPercentPerSecond : 0);
+  const rpm = Math.round(isMoving ? getGovernedFlywheelRpm() : 0);
   const redlineRatio = rpm / flywheelRedlineRpm;
   const isNearRedline = redlineRatio >= 0.9;
-  const isOverRedline = rpm >= flywheelRedlineRpm;
+  const isAtRedline = rpm >= flywheelRedlineRpm;
+  const isOverRedline = rpm > flywheelRedlineRpm;
 
   flywheelSpeedReadouts.forEach((readout) => {
     readout.textContent = String(rpm);
@@ -61,6 +97,8 @@ function updateFlywheelMonitor(isMoving) {
   redlineMeterFill.classList.toggle("is-over-redline", isOverRedline);
   flywheelStatus.textContent = isOverRedline
     ? "REDLINE EXCEEDED"
+    : isAtRedline
+      ? "REDLINE LIMITING SPEED"
     : isNearRedline
       ? "APPROACHING REDLINE"
       : "WITHIN LIMIT";
@@ -109,6 +147,7 @@ function animateMovement(timestamp) {
 
   if (previousFrameTime !== 0) {
     const elapsed = Math.min(timestamp - previousFrameTime, 50);
+    const movementSpeed = getGovernedFlywheelRpm() / flywheelRpmPerPositionPercentPerSecond;
     updatePosition(position + direction * movementSpeed * (elapsed / 1000));
 
     if (
@@ -171,12 +210,28 @@ function stopDragging() {
 updatePosition(position);
 redlineLimitReadout.textContent = flywheelRedlineRpm.toLocaleString();
 redlineMeter.setAttribute("aria-valuemax", String(flywheelRedlineRpm));
+manualSpeedReadout.textContent = manualSpeedRpm.toLocaleString();
+updateGovernorReadout();
 updateFlywheelMonitor(false);
 
 redlineInput.addEventListener("input", () => {
   flywheelRedlineRpm = Number(redlineInput.value);
   redlineLimitReadout.textContent = flywheelRedlineRpm.toLocaleString();
   redlineMeter.setAttribute("aria-valuemax", String(flywheelRedlineRpm));
+  updateGovernorReadout();
+  updateFlywheelMonitor(scene.classList.contains("is-controlling"));
+});
+
+governorModeInput.addEventListener("change", () => {
+  governingMode = governorModeInput.value;
+  updateGovernorReadout();
+  updateFlywheelMonitor(scene.classList.contains("is-controlling"));
+});
+
+manualSpeedInput.addEventListener("input", () => {
+  manualSpeedRpm = Number(manualSpeedInput.value);
+  manualSpeedReadout.textContent = manualSpeedRpm.toLocaleString();
+  updateGovernorReadout();
   updateFlywheelMonitor(scene.classList.contains("is-controlling"));
 });
 

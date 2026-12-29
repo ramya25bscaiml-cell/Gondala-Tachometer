@@ -125,6 +125,21 @@
               <span>DRIVE <strong class="flywheel-speed">0</strong> RPM</span>
               <span>RETURN <strong class="flywheel-speed">0</strong> RPM</span>
             </div>
+            <label class="governor-mode-setting" for="governor-mode">
+              GOVERNOR
+              <select id="governor-mode">
+                <option value="automatic">AUTO</option>
+                <option value="manual">MANUAL</option>
+              </select>
+            </label>
+            <p class="governor-readout" id="governor-readout" aria-live="polite">
+              <span id="governor-state">AUTO TARGET</span>
+              <strong id="governor-target">900</strong> RPM
+            </p>
+            <label class="governor-speed-setting" for="manual-speed">
+              MANUAL SETPOINT <strong><span id="manual-speed-value">800</span> RPM</strong>
+              <input id="manual-speed" type="range" min="200" max="1800" step="100" value="800" />
+            </label>
             <div
               class="redline-meter"
               id="redline-meter"

@@ -763,6 +763,57 @@ body {
   font-size: 10px;
 }
 
+.governor-mode-setting,
+.governor-speed-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  color: #526e69;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+
+.governor-mode-setting select {
+  padding: 3px 5px;
+  border: 1px solid rgb(44 79 75 / 26%);
+  border-radius: 5px;
+  background: rgb(255 255 255 / 54%);
+  color: #315653;
+  font: inherit;
+}
+
+.governor-readout {
+  margin: 0;
+  color: #56806c;
+  font-size: 7px;
+  letter-spacing: .08em;
+}
+
+.governor-readout strong,
+.governor-speed-setting strong {
+  color: #315653;
+}
+
+.governor-speed-setting {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+
+.governor-speed-setting input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  accent-color: #bd7149;
+  cursor: pointer;
+}
+
+.governor-speed-setting input:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
 .redline-meter {
   position: relative;
   height: 5px;
