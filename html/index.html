@@ -121,91 +121,97 @@
             <span class="weather-sun" aria-hidden="true"></span>
             <span><strong>14°</strong><small>CLEAR SKIES</small></span>
           </div>
-          <section class="flywheel-monitor" aria-labelledby="flywheel-title">
-            <h2 id="flywheel-title">FLYWHEEL MONITOR</h2>
-            <div class="flywheel-readings">
-              <span>DRIVE <strong class="flywheel-speed">0</strong> RPM</span>
-              <span>RETURN <strong class="flywheel-speed">0</strong> RPM</span>
-            </div>
-            <div class="governor-mode-setting">
-              GOVERNOR
-              <button
-                type="button"
-                class="control-switch"
-                id="governor-mode-switch"
-                role="switch"
-                aria-label="Automatic speed governor"
-                aria-checked="true"
-              >
-                <span>AUTO</span>
-              </button>
-            </div>
-            <p class="governor-readout" id="governor-readout" aria-live="polite">
-              <span id="governor-state">AUTO TARGET</span>
-              <strong id="governor-target">900</strong> RPM
-            </p>
-            <label class="governor-speed-setting" for="manual-speed">
-              <span class="drive-lever-copy">DRIVE LEVER<small>MANUAL SETPOINT</small></span>
-              <strong><span id="manual-speed-value">800</span> RPM</strong>
-              <input id="manual-speed" type="range" min="200" max="1800" step="100" value="800" />
-            </label>
-            <label class="return-node-setting" for="return-node-speed">
-              NODE 2 SETPOINT <strong><span id="return-node-speed-value">900</span> RPM</strong>
-              <input id="return-node-speed" type="range" min="200" max="1800" step="100" value="900" />
-            </label>
-            <div
-              class="redline-meter"
-              id="redline-meter"
-              role="meter"
-              aria-label="Flywheel speed relative to redline"
-              aria-valuemin="0"
-              aria-valuemax="1200"
-              aria-valuenow="0"
-            >
-              <span class="redline-meter-fill" id="redline-meter-fill"></span>
-            </div>
-            <p class="redline-label">
-              REDLINE <strong id="redline-limit">1,200</strong> RPM
-              <span class="flywheel-status" id="flywheel-status" aria-live="polite">WITHIN LIMIT</span>
-            </p>
-            <label class="redline-setting" for="redline-setting">
-              SET LIMIT
-              <input id="redline-setting" type="range" min="600" max="1800" step="100" value="1200" />
-            </label>
-            <div class="water-monitor">
-              <div class="water-readout">
-                <strong>WATER LEVEL</strong>
-                <span>
-                  <strong id="water-level-value">5.0%</strong>
-                  <span id="water-level-status" aria-live="polite">RISING</span>
-                </span>
+          <details class="operator-console" id="operator-console" open>
+            <summary class="operator-console-summary">
+              <strong>OPERATOR CONSOLE</strong>
+              <span id="operator-console-readout">MODE AUTO · DRIVE 0 · RETURN 0 · WATER 5.0% · PUMP OFF</span>
+            </summary>
+            <section class="flywheel-monitor" aria-labelledby="flywheel-title">
+              <h2 id="flywheel-title">FLYWHEEL MONITOR</h2>
+              <div class="flywheel-readings">
+                <span>DRIVE <strong class="flywheel-speed">0</strong> RPM</span>
+                <span>RETURN <strong class="flywheel-speed">0</strong> RPM</span>
               </div>
-              <div
-                class="water-meter"
-                id="water-meter"
-                role="progressbar"
-                aria-label="Rising water level relative to scene height"
-                aria-valuemin="0"
-                aria-valuemax="45"
-                aria-valuenow="5"
-              >
-                <span class="water-meter-fill" id="water-meter-fill"></span>
-              </div>
-              <div class="water-control-row">
-                <span>DRAIN PUMP</span>
+              <div class="governor-mode-setting">
+                GOVERNOR
                 <button
                   type="button"
                   class="control-switch"
-                  id="water-pump-switch"
+                  id="governor-mode-switch"
                   role="switch"
-                  aria-label="Water drain pump"
-                  aria-checked="false"
+                  aria-label="Automatic speed governor"
+                  aria-checked="true"
                 >
-                  <span id="water-pump-label">PUMP OFF</span>
+                  <span>AUTO</span>
                 </button>
               </div>
-            </div>
-          </section>
+              <p class="governor-readout" id="governor-readout" aria-live="polite">
+                <span id="governor-state">AUTO TARGET</span>
+                <strong id="governor-target">900</strong> RPM
+              </p>
+              <label class="governor-speed-setting" for="manual-speed">
+                <span class="drive-lever-copy">DRIVE LEVER<small>MANUAL SETPOINT</small></span>
+                <strong><span id="manual-speed-value">800</span> RPM</strong>
+                <input id="manual-speed" type="range" min="200" max="1800" step="100" value="800" />
+              </label>
+              <label class="return-node-setting" for="return-node-speed">
+                NODE 2 SETPOINT <strong><span id="return-node-speed-value">900</span> RPM</strong>
+                <input id="return-node-speed" type="range" min="200" max="1800" step="100" value="900" />
+              </label>
+              <div
+                class="redline-meter"
+                id="redline-meter"
+                role="meter"
+                aria-label="Flywheel speed relative to redline"
+                aria-valuemin="0"
+                aria-valuemax="1200"
+                aria-valuenow="0"
+              >
+                <span class="redline-meter-fill" id="redline-meter-fill"></span>
+              </div>
+              <p class="redline-label">
+                REDLINE <strong id="redline-limit">1,200</strong> RPM
+                <span class="flywheel-status" id="flywheel-status" aria-live="polite">WITHIN LIMIT</span>
+              </p>
+              <label class="redline-setting" for="redline-setting">
+                SET LIMIT
+                <input id="redline-setting" type="range" min="600" max="1800" step="100" value="1200" />
+              </label>
+              <div class="water-monitor">
+                <div class="water-readout">
+                  <strong>WATER LEVEL</strong>
+                  <span>
+                    <strong id="water-level-value">5.0%</strong>
+                    <span id="water-level-status" aria-live="polite">RISING</span>
+                  </span>
+                </div>
+                <div
+                  class="water-meter"
+                  id="water-meter"
+                  role="progressbar"
+                  aria-label="Rising water level relative to scene height"
+                  aria-valuemin="0"
+                  aria-valuemax="45"
+                  aria-valuenow="5"
+                >
+                  <span class="water-meter-fill" id="water-meter-fill"></span>
+                </div>
+                <div class="water-control-row">
+                  <span>DRAIN PUMP</span>
+                  <button
+                    type="button"
+                    class="control-switch water-pump-switch"
+                    id="water-pump-switch"
+                    role="switch"
+                    aria-label="Water drain pump"
+                    aria-checked="false"
+                  >
+                    <span id="water-pump-label">PUMP OFF</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          </details>
           <section class="level-objective" aria-labelledby="level-objective-title">
             <div class="objective-heading">
               <span class="objective-level">LEVEL 1</span>
