@@ -144,6 +144,9 @@ if (
   throw new Error("Gondola controls could not be initialized.");
 }
 
+const assemblyWheels = [cabin, returnCabin, relayAssembly].map((assembly) =>
+  Array.from(assembly.querySelectorAll(".sheave-wheel, .node-flywheel"))
+);
 const minimumPosition = Number(cabin.getAttribute("aria-valuemin"));
 const maximumPosition = Number(cabin.getAttribute("aria-valuemax"));
 const returnMinimumPosition = 10;
@@ -217,6 +220,162 @@ let notificationTimeout = 0;
 let audioContext = null;
 let audioNodes = null;
 let isAudioEnabled = false;
+
+function showSystemNotification(message, state) {
+  window.clearTimeout(notificationTimeout);
+  systemNotification.textContent = message;
+  systemNotification.dataset.state = state;
+  systemNotification.hidden = false;
+  notificationTimeout = window.setTimeout(() => {
+    systemNotification.hidden = true;
+    systemNotification.textContent = "";
+  }, 6000);
+}
+
+function updateRedlineWarning(highestRpm) {
+  const nextState = highestRpm >= flywheelRedlineRpm
+    ? "danger"
+    : highestRpm >= flywheelRedlineRpm * 0.9
+      ? "caution"
+      : "normal";
+
+  if (nextState !== redlineWarningState && nextState !== "normal") {
+    showSystemNotification(
+      nextState === "danger"
+        ? "REDLINE REACHED — reduce the speed setpoint."
+        : "APPROACHING REDLINE — flywheel speed is above 90% of the limit.",
+      nextState
+    );
+  }
+  redlineWarningState = nextState;
+}
+
+function updateWaterWarning() {
+  const nextState = waterLevel >= 40
+    ? "danger"
+    : waterLevel >= 30
+      ? "caution"
+      : "normal";
+
+  if (nextState !== waterWarningState && nextState !== "normal") {
+    showSystemNotification(
+      nextState === "danger"
+        ? "CRITICAL WATER — run the drain pump before the level reaches 45%."
+        : "HIGH WATER — activate the drain pump to lower the level.",
+      nextState
+    );
+  }
+  waterWarningState = nextState;
+}
+
+function createNoiseBuffer(context) {
+  const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+  const samples = buffer.getChannelData(0);
+
+  for (let index = 0; index < samples.length; index += 1) {
+    samples[index] = Math.random() * 2 - 1;
+  }
+  return buffer;
+}
+
+function initializeAudioEngine() {
+  if (!window.AudioContext) {
+    throw new Error("Web Audio is not supported by this browser.");
+  }
+
+  audioContext = new window.AudioContext();
+  const masterGain = audioContext.createGain();
+  masterGain.gain.value = 0.35;
+  masterGain.connect(audioContext.destination);
+
+  const motor = audioContext.createOscillator();
+  const motorFilter = audioContext.createBiquadFilter();
+  const motorGain = audioContext.createGain();
+  motor.type = "sawtooth";
+  motor.frequency.value = 50;
+  motorFilter.type = "lowpass";
+  motorFilter.frequency.value = 260;
+  motorGain.gain.value = 0;
+  motor.connect(motorFilter);
+  motorFilter.connect(motorGain);
+  motorGain.connect(masterGain);
+  motor.start();
+
+  const noiseBuffer = createNoiseBuffer(audioContext);
+  const windSource = audioContext.createBufferSource();
+  const windFilter = audioContext.createBiquadFilter();
+  const windGain = audioContext.createGain();
+  windSource.buffer = noiseBuffer;
+  windSource.loop = true;
+  windFilter.type = "lowpass";
+  windFilter.frequency.value = 850;
+  windGain.gain.value = 0;
+  windSource.connect(windFilter);
+  windFilter.connect(windGain);
+  windGain.connect(masterGain);
+  windSource.start();
+
+  const waterSource = audioContext.createBufferSource();
+  const waterFilter = audioContext.createBiquadFilter();
+  const waterGain = audioContext.createGain();
+  waterSource.buffer = noiseBuffer;
+  waterSource.loop = true;
+  waterFilter.type = "lowpass";
+  waterFilter.frequency.value = 300;
+  waterGain.gain.value = 0;
+  waterSource.connect(waterFilter);
+  waterFilter.connect(waterGain);
+  waterGain.connect(masterGain);
+  waterSource.start();
+
+  audioNodes = { motor, motorGain, windGain, waterGain };
+}
+
+function updateAudioMix() {
+  if (!isAudioEnabled || !audioContext || !audioNodes || audioContext.state !== "running") {
+    return;
+  }
+
+  const now = audioContext.currentTime;
+  const isEnvironmentActive = isPaused ? 0 : 1;
+  const movingGain = direction !== 0 && !isPaused ? 0.12 : 0;
+  audioNodes.motor.frequency.setTargetAtTime(
+    45 + getGovernedFlywheelRpm() * 0.12,
+    now,
+    0.08
+  );
+  audioNodes.motorGain.gain.setTargetAtTime(movingGain, now, 0.08);
+  audioNodes.windGain.gain.setTargetAtTime(
+    isEnvironmentActive * (0.025 + (windSpeedKph / maximumWindSpeedKph) * 0.04),
+    now,
+    0.2
+  );
+  audioNodes.waterGain.gain.setTargetAtTime(
+    isEnvironmentActive * (waterLevel / maximumWaterLevel) * 0.035,
+    now,
+    0.25
+  );
+}
+
+async function setAudioEnabled(isEnabled) {
+  if (isEnabled) {
+    if (!audioContext) {
+      initializeAudioEngine();
+    }
+    await audioContext.resume();
+    isAudioEnabled = true;
+  } else {
+    isAudioEnabled = false;
+    if (audioContext && audioContext.state === "running") {
+      await audioContext.suspend();
+    }
+  }
+
+  soundToggle.setAttribute("aria-pressed", String(isAudioEnabled));
+  soundToggle.setAttribute("aria-label", isAudioEnabled ? "Disable sounds" : "Enable sounds");
+  soundToggle.textContent = isAudioEnabled ? "SOUND ON" : "SOUND OFF";
+  updateAudioMix();
+}
 
 function getHubStabilityStatus() {
   const nodeRpms = [
@@ -315,11 +474,11 @@ function getGovernedRelayRpm() {
   return Math.min(relaySpeedRpm, flywheelRedlineRpm);
 }
 
-function updateAssemblySheaveSpeed(assembly, rpm) {
+function updateAssemblySheaveSpeed(wheels, rpm) {
   const duration = rpm > 0 ? Math.max(0.15, 280 / rpm) : 1.4;
   const playState = rpm > 0 && !isPaused && !prefersReducedMotion ? "running" : "paused";
 
-  assembly.querySelectorAll(".sheave-wheel, .node-flywheel").forEach((wheel) => {
+  wheels.forEach((wheel) => {
     wheel.style.animationDuration = `${duration.toFixed(2)}s`;
     wheel.style.animationPlayState = playState;
   });
@@ -359,9 +518,9 @@ function updateFlywheelMonitor(isMoving) {
   flywheelSpeedReadouts[0].textContent = String(driveRpm);
   flywheelSpeedReadouts[1].textContent = String(returnRpm);
   flywheelSpeedReadouts[2].textContent = String(relayRpm);
-  updateAssemblySheaveSpeed(cabin, driveRpm);
-  updateAssemblySheaveSpeed(returnCabin, returnRpm);
-  updateAssemblySheaveSpeed(relayAssembly, relayRpm);
+  updateAssemblySheaveSpeed(assemblyWheels[0], driveRpm);
+  updateAssemblySheaveSpeed(assemblyWheels[1], returnRpm);
+  updateAssemblySheaveSpeed(assemblyWheels[2], relayRpm);
   redlineMeter.setAttribute("aria-valuenow", String(Math.min(highestRpm, flywheelRedlineRpm)));
   redlineMeterFill.style.width = `${Math.min(redlineRatio, 1) * 100}%`;
   redlineMeterFill.classList.toggle("is-near-redline", isNearRedline);
@@ -375,6 +534,8 @@ function updateFlywheelMonitor(isMoving) {
       : "WITHIN LIMIT";
   flywheelStatus.classList.toggle("is-redline-warning", isNearRedline);
   flywheelStatus.setAttribute("aria-live", isNearRedline ? "assertive" : "polite");
+  updateRedlineWarning(highestRpm);
+  updateAudioMix();
   updateOperatorConsoleSummary();
 }
 
