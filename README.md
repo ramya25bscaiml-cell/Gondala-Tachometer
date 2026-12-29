@@ -17,3 +17,5 @@ The operator console includes a manual drive lever, AUTO/MANUAL governor switch,
 When water reaches 15%, the drive lever periodically submerges for three seconds in each twelve-second cycle. It cannot be adjusted while underwater; lowering the water with the drain pump clears the hazard.
 
 Crosswinds cycle between easterly and westerly gusts, sway both gondolas, and reduce travel speed by up to 25%. Wind values are simulated.
+
+The cable flexes with the gust cycle and keeps both gondolas positioned along its changing curve.

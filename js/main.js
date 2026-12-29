@@ -6,6 +6,7 @@ const operatorConsoleReadout = document.querySelector("#operator-console-readout
 const cabin = document.querySelector(".gondola-main");
 const returnCabin = document.querySelector(".gondola-far");
 const cable = document.querySelector(".cable-front");
+const cableStrand = document.querySelector("#cable-strand");
 const status = document.querySelector("#ride-status");
 const pauseButton = document.querySelector(".pause-button");
 const moveButtons = document.querySelectorAll(".control-button[data-move]");
@@ -51,6 +52,7 @@ if (
   !cabin ||
   !returnCabin ||
   !cable ||
+  !cableStrand ||
   !status ||
   !pauseButton ||
   moveButtons.length !== 2 ||
@@ -105,6 +107,8 @@ const objectiveMaximumRpm = 600;
 const objectiveDurationMs = 1000;
 const nodeSyncToleranceRpm = 100;
 const nodeSyncDurationMs = 1000;
+const cableRestSagPixels = 6;
+const maximumCableSwayPixels = 5;
 const initialWaterLevel = 5;
 const maximumWaterLevel = 45;
 const waterRiseRatePerSecond = 0.6;
@@ -117,6 +121,7 @@ const minimumWindSpeedKph = 8;
 const maximumWindSpeedKph = 30;
 const maximumWindSwayPixels = 12;
 const maximumWindSpeedReduction = 0.25;
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const cableSlope = Math.tan((-8 * Math.PI) / 180);
 
 let position = (cabin.offsetLeft / scene.clientWidth) * 100;
@@ -351,12 +356,22 @@ function updateWindEffects() {
   );
   windDirection = windForce < 0 ? "WESTERLY" : "EASTERLY";
 
-  const sway = windForce * maximumWindSwayPixels;
-  const tilt = windForce * 2;
+  const visualWindForce = prefersReducedMotion ? 0 : windForce;
+  const sway = visualWindForce * maximumWindSwayPixels;
+  const tilt = visualWindForce * 2;
+  const cableControlY =
+    25 + (cableRestSagPixels + visualWindForce * maximumCableSwayPixels) / 0.75;
+
+  cableStrand.setAttribute(
+    "d",
+    `M 0 25 C 333 ${cableControlY.toFixed(2)} 667 ${cableControlY.toFixed(2)} 1000 25`
+  );
   [cabin, returnCabin].forEach((gondola) => {
     gondola.style.translate = `${sway.toFixed(2)}px 0`;
     gondola.style.rotate = `${tilt.toFixed(2)}deg`;
   });
+  updateCabinPosition(cabin, position);
+  updateCabinPosition(returnCabin, returnPosition);
 
   windSpeedReadout.textContent = String(windSpeedKph);
   windDirectionReadout.textContent = windDirection;
@@ -419,7 +434,19 @@ function updateCabinPosition(targetCabin, cabinPosition) {
   const cabinAnchorX = (cabinPosition / 100) * scene.clientWidth + cabinAnchorOffset * cabinScale;
   const cableCenterX = cable.offsetLeft + cable.offsetWidth / 2;
   const cableCenterY = cable.offsetTop + cable.offsetHeight / 2;
-  const cableY = cableCenterY + cableSlope * (cabinAnchorX - cableCenterX);
+  const cablePosition = Math.min(
+    1,
+    Math.max(0, (cabinAnchorX - cable.offsetLeft) / cable.offsetWidth)
+  );
+  const inversePosition = 1 - cablePosition;
+  const visualWindForce = prefersReducedMotion ? 0 : windForce;
+  const controlOffset =
+    (cableRestSagPixels + visualWindForce * maximumCableSwayPixels) / 0.75;
+  const cableDeflection =
+    3 * inversePosition * inversePosition * cablePosition * controlOffset +
+    3 * inversePosition * cablePosition * cablePosition * controlOffset;
+  const cableY =
+    cableCenterY + cableSlope * (cabinAnchorX - cableCenterX) + cableDeflection;
 
   targetCabin.style.left = `${cabinPosition}%`;
   targetCabin.style.top = `${(cableY / scene.clientHeight) * 100}%`;
