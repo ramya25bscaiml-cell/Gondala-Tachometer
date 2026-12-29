@@ -25,3 +25,15 @@ The flywheel monitor tracks drive, return, and relay assemblies against one redl
 Collision checks cover gondola-to-gondola, gondola-to-relay, and gondola-to-station overlaps. Unsafe position changes are rejected, the involved objects and alert are highlighted, and operators can reposition with the controls to clear the warning.
 
 The HUB status panel summarizes average simulated node RPM, water level, and stability. Its stability state reflects node-speed spread, crosswind, water warnings, lever submersion, and collisions; it is an illustrative dashboard, not a physical safety instrument.
+
+## Stages and alerts
+
+Complete the Level 1 manual-speed objective to unlock Level 2. Synchronizing all three nodes in Level 2 completes the route; reaching 45% water ends the run. Use the drain pump before the critical water warning. Redline and water thresholds display live notifications, while collisions remain recoverable.
+
+## Sound and motion
+
+Sound is off until enabled with the SOUND button. Mechanical drive, crosswind, and rising-water sounds are synthesized locally with the Web Audio API; no audio files or external services are required. The scene uses responsive HTML/CSS and an SVG cable, and honors reduced-motion preferences.
+
+## Run and publish
+
+Open `html/index.html` locally, or serve the repository root to use the redirecting `index.html`. The GitHub Actions workflow assembles and deploys the static site to GitHub Pages on pushes to `main` and on manual runs. In the repository settings, choose **Pages → Build and deployment → GitHub Actions** to enable deployment.

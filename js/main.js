@@ -1,6 +1,7 @@
 "use strict";
 
 const scene = document.querySelector(".mountain-scene");
+const stageNumberReadout = document.querySelector("#stage-number");
 const soundToggle = document.querySelector("#sound-toggle");
 const systemNotification = document.querySelector("#system-notification");
 const gameOverlay = document.querySelector("#game-overlay");
@@ -72,6 +73,7 @@ const windGustStatus = document.querySelector("#wind-gust-status");
 
 if (
   !scene ||
+  !stageNumberReadout ||
   !soundToggle ||
   !systemNotification ||
   !gameOverlay ||
@@ -716,15 +718,20 @@ function restoreStartingPositions() {
 function startLevelTwo() {
   gameOverlay.close();
   gameStage = "level2";
+  stageNumberReadout.textContent = "02";
   isPaused = false;
   updatePauseControl();
   status.textContent = "LEVEL 2 READY";
 
   waterLevel = initialWaterLevel;
   waterCycleElapsedMs = 0;
+  windCycleElapsedMs = 0;
+  windForce = 0;
   previousWaterFrameTime = 0;
   lastEnvironmentRenderTime = 0;
   lastWaterDisplayTime = 0;
+  isLeverSubmerged = false;
+  driveLeverControl.classList.remove("is-submerged");
   isWaterPumpOn = false;
   waterPumpSwitch.setAttribute("aria-checked", "false");
   waterPumpLabel.textContent = "PUMP OFF";
@@ -738,6 +745,11 @@ function startLevelTwo() {
   returnSpeedReadout.textContent = String(returnSpeedRpm);
   relaySpeedReadout.textContent = String(relaySpeedRpm);
   levelTwoProgressMs = 0;
+  redlineWarningState = "normal";
+  waterWarningState = "normal";
+  window.clearTimeout(notificationTimeout);
+  systemNotification.hidden = true;
+  systemNotification.textContent = "";
   levelTwoProgress.setAttribute("aria-valuenow", "0");
   levelTwoProgressFill.style.width = "0%";
   levelTwoProgressFill.classList.remove("is-complete");
@@ -758,6 +770,7 @@ function resetGame() {
   systemNotification.hidden = true;
   systemNotification.textContent = "";
   gameStage = "level1";
+  stageNumberReadout.textContent = "01";
   isPaused = false;
   direction = 0;
   activePointerId = null;
@@ -772,12 +785,17 @@ function resetGame() {
   waterCycleElapsedMs = 0;
   windCycleElapsedMs = 0;
   isLeverSubmerged = false;
+  driveLeverControl.classList.remove("is-submerged");
   isWaterPumpOn = false;
+  waterPumpSwitch.setAttribute("aria-checked", "false");
+  waterPumpLabel.textContent = "PUMP OFF";
   windForce = 0;
   redlineWarningState = "normal";
   waterWarningState = "normal";
   flywheelRedlineRpm = 1200;
   redlineInput.value = "1200";
+  redlineLimitReadout.textContent = "1,200";
+  redlineMeter.setAttribute("aria-valuemax", "1200");
   manualSpeedRpm = 800;
   manualSpeedInput.value = "800";
   governingMode = "automatic";
