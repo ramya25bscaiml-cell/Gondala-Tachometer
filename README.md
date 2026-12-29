@@ -6,9 +6,9 @@ The flywheel monitor displays simulated drive, return, and relay RPM while the g
 
 The speed governor can run in AUTO mode, targeting 75% of the redline, or MANUAL mode, where the operator chooses a 200–1,800 RPM setpoint. The configured redline caps either mode.
 
-Level 1 teaches manual speed control: hold a 400–600 RPM speed while moving for one second to complete the objective.
+Level 1 teaches manual speed control: set MANUAL to 400–600 RPM and Node 2 to 200 RPM, then move right for one second to complete the objective. The starting node speed and direction keep the introductory challenge clear of the relay assembly.
 
-Completing Level 1 unlocks a three-node stage. Adjust the independent return and relay setpoints to synchronize all three assemblies within 100 RPM, then hold them in motion for one second. The relay node limits cable travel speed when it runs slower than either cabin assembly.
+Completing Level 1 unlocks a three-node stage. The redline is lowered for this challenge; set Nodes 2 and 3 to 500 RPM so all three governed speeds are within 100 RPM, then move left for one second. The relay node limits cable travel speed when it runs slower than either cabin assembly.
 
 The scene starts with a 5% water level that rises by 0.6 percentage points per second while the simulation is unpaused, reaching a 45% cap. Water warnings escalate as the level rises; all readings are simulated.
 

@@ -805,7 +805,7 @@ function resetGame() {
   governingMode = "automatic";
   governorModeSwitch.setAttribute("aria-checked", "true");
   returnSpeedRpm = 200;
-  returnSpeedInput.value = "900";
+  returnSpeedInput.value = "200";
   relaySpeedRpm = 900;
   relaySpeedInput.value = "900";
   manualSpeedReadout.textContent = "800";
