@@ -225,21 +225,19 @@ function updateHubInterface(stability = getHubStabilityStatus()) {
   const nodeRpms = Array.from(flywheelSpeedReadouts).map((readout) =>
     Number(readout.textContent)
   );
-  const averageRpm = Math.round(nodeRpms.reduce((total, rpm) => total + rpm, 0) / nodeRpms.length);
-  const highestRpm = Math.max(...nodeRpms);
-  const speedState = highestRpm >= flywheelRedlineRpm
+  const averageRpm = Math.round(
+    nodeRpms.reduce((total, rpm) => total + rpm, 0) / nodeRpms.length
+  );
+  const speedState = averageRpm >= flywheelRedlineRpm
     ? "danger"
-    : highestRpm >= flywheelRedlineRpm * 0.9
+    : averageRpm >= flywheelRedlineRpm * 0.9
       ? "caution"
       : "normal";
 
   hubSpeedValue.textContent = averageRpm.toLocaleString();
   hubSpeedMeter.setAttribute("aria-valuemax", String(flywheelRedlineRpm));
-  hubSpeedMeter.setAttribute(
-    "aria-valuenow",
-    String(Math.min(highestRpm, flywheelRedlineRpm))
-  );
-  hubSpeedFill.style.width = `${Math.min(highestRpm / flywheelRedlineRpm, 1) * 100}%`;
+  hubSpeedMeter.setAttribute("aria-valuenow", String(Math.min(averageRpm, flywheelRedlineRpm)));
+  hubSpeedFill.style.width = `${Math.min(averageRpm / flywheelRedlineRpm, 1) * 100}%`;
   hubSpeedIndicator.dataset.state = speedState;
 
   hubWaterValue.textContent = `${waterLevel.toFixed(1)}%`;
