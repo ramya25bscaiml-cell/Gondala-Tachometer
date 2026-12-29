@@ -583,7 +583,6 @@ function updateCollisionState(collision) {
 
   activeCollision = collision;
   collisionAlert.hidden = !collision;
-  scene.classList.toggle("has-collision", Boolean(collision));
 
   if (collision) {
     collision.elements.forEach((element) => {
