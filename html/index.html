@@ -5,16 +5,83 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Gondala Tachameter game project"
+      content="Explore the mountain aerial tramway in Gondala Tachameter."
     />
-    <title>Gondala Tachameter</title>
+    <title>Gondala Tachameter — Mountain Tramway</title>
     <link rel="stylesheet" href="../css/style.css" />
     <script src="../js/main.js" defer></script>
   </head>
   <body>
     <main class="game">
-      <h1>Gondala Tachameter</h1>
-      <p>Game setup is ready.</p>
+      <section class="mountain-scene" aria-labelledby="game-title">
+        <div class="sky" aria-hidden="true">
+          <div class="sun-glow"></div>
+          <div class="sun"></div>
+          <div class="cloud cloud-one"></div>
+          <div class="cloud cloud-two"></div>
+        </div>
+
+        <header class="topbar">
+          <a class="brand" href="#" aria-label="Gondala Tachameter home">
+            <span class="brand-mark" aria-hidden="true">G</span>
+            <span class="brand-name">Gondala <strong>Tachameter</strong></span>
+          </a>
+          <div class="route-chip">
+            <span class="route-dot" aria-hidden="true"></span>
+            MOUNTAIN ROUTE <span class="route-divider">/</span> 01
+          </div>
+        </header>
+
+        <div class="scene-title">
+          <p class="eyebrow">THE HIGH COUNTRY</p>
+          <h1 id="game-title">Above the<br /><em>everyday.</em></h1>
+          <p class="scene-copy">A little further. A little higher.<br />The mountain is calling.</p>
+        </div>
+
+        <div class="mountains" aria-hidden="true">
+          <div class="ridge ridge-far"></div>
+          <div class="ridge ridge-middle"></div>
+          <div class="ridge ridge-near"></div>
+          <div class="snow-cap snow-left"></div>
+          <div class="snow-cap snow-center"></div>
+          <div class="snow-cap snow-right"></div>
+        </div>
+
+        <div class="tramway" aria-label="A gondola traveling along the mountain cable">
+          <div class="cable cable-back" aria-hidden="true"></div>
+          <div class="cable cable-front" aria-hidden="true"></div>
+          <div class="gondola">
+            <div class="hanger" aria-hidden="true"></div>
+            <div class="car-roof" aria-hidden="true"></div>
+            <div class="car-body">
+              <span class="window window-left"></span>
+              <span class="window window-right"></span>
+              <span class="car-door"></span>
+            </div>
+            <div class="car-base" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="forest forest-back" aria-hidden="true"></div>
+        <div class="forest forest-front" aria-hidden="true"></div>
+
+        <div class="station station-upper" aria-hidden="true">
+          <span class="station-pole"></span>
+          <span class="station-house"></span>
+        </div>
+
+        <footer class="scene-footer">
+          <div class="location">
+            <span class="location-icon" aria-hidden="true">⌖</span>
+            <span><strong>ALPINE PASS</strong><small>North face · 2,840 m</small></span>
+          </div>
+          <div class="weather">
+            <span class="weather-sun" aria-hidden="true"></span>
+            <span><strong>14°</strong><small>CLEAR SKIES</small></span>
+          </div>
+          <p class="scene-note">TAKE THE SCENIC ROUTE <span aria-hidden="true">↗</span></p>
+        </footer>
+      </section>
     </main>
   </body>
 </html>
