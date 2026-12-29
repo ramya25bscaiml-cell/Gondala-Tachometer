@@ -110,6 +110,8 @@
           <span class="station-house"></span>
         </div>
 
+        <div class="water-layer" id="water-layer" aria-hidden="true"></div>
+
         <footer class="scene-footer">
           <div class="location">
             <span class="location-icon" aria-hidden="true">⌖</span>
@@ -163,6 +165,23 @@
               SET LIMIT
               <input id="redline-setting" type="range" min="600" max="1800" step="100" value="1200" />
             </label>
+            <div class="water-monitor">
+              <div class="water-readout">
+                <strong>WATER LEVEL</strong>
+                <span><strong id="water-level-value">5.0%</strong> <span id="water-level-status">RISING</span></span>
+              </div>
+              <div
+                class="water-meter"
+                id="water-meter"
+                role="progressbar"
+                aria-label="Rising water level relative to scene height"
+                aria-valuemin="0"
+                aria-valuemax="45"
+                aria-valuenow="5"
+              >
+                <span class="water-meter-fill" id="water-meter-fill"></span>
+              </div>
+            </div>
           </section>
           <section class="level-objective" aria-labelledby="level-objective-title">
             <div class="objective-heading">

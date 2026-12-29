@@ -658,6 +658,40 @@ body {
   content: "";
 }
 
+.water-layer {
+  position: absolute;
+  z-index: 6;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 5%;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgb(91 157 166 / 84%), rgb(31 91 112 / 94%));
+  pointer-events: none;
+  transition: height .2s linear;
+}
+
+.water-layer::before,
+.water-layer::after {
+  position: absolute;
+  top: -9px;
+  left: -10%;
+  width: 120%;
+  height: 18px;
+  border-radius: 45%;
+  background: rgb(187 224 215 / 58%);
+  content: "";
+  animation: water-surface-drift 8s linear infinite;
+}
+
+.water-layer::after {
+  top: -5px;
+  left: -30%;
+  opacity: .48;
+  animation-duration: 11s;
+  animation-direction: reverse;
+}
+
 .forest {
   z-index: 5;
   top: auto;
@@ -984,6 +1018,51 @@ body {
   cursor: pointer;
 }
 
+.water-monitor {
+  display: grid;
+  gap: 5px;
+}
+
+.water-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #526e69;
+  font-size: 7px;
+  letter-spacing: .08em;
+}
+
+.water-readout strong {
+  color: #315653;
+}
+
+#water-level-status {
+  margin-left: 5px;
+  color: #56806c;
+  font-weight: 700;
+}
+
+#water-level-status.is-water-warning {
+  color: #ae4c40;
+}
+
+.water-meter {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #d7e1d7;
+}
+
+.water-meter-fill {
+  display: block;
+  width: 11.1%;
+  height: 100%;
+  border-radius: inherit;
+  background: #4b8c9a;
+  transition: width .2s linear;
+}
+
 .weather strong {
   font-family: Georgia, serif;
   font-size: 21px;
@@ -1098,6 +1177,12 @@ body {
 @keyframes sheave-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes water-surface-drift {
+  to {
+    transform: translateX(10%);
   }
 }
 

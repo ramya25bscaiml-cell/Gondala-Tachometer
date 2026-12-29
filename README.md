@@ -9,3 +9,5 @@ The speed governor can run in AUTO mode, targeting 75% of the redline, or MANUAL
 Level 1 teaches manual speed control: hold a 400–600 RPM speed while moving for one second to complete the objective.
 
 Completing Level 1 unlocks a two-node stage. Adjust Node 2's independent setpoint to synchronize drive and return speeds within 100 RPM, then hold both nodes in motion for one second.
+
+The scene starts with a 5% water level that rises by 0.6 percentage points per second while the simulation is unpaused, reaching a 45% cap. Water warnings escalate as the level rises; all readings are simulated.

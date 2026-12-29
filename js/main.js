@@ -27,6 +27,11 @@ const levelTwoObjective = document.querySelector("#level-two-objective");
 const levelTwoProgress = document.querySelector("#level-two-progress");
 const levelTwoProgressFill = document.querySelector("#level-two-progress-fill");
 const levelTwoStatus = document.querySelector("#level-two-status");
+const waterLayer = document.querySelector("#water-layer");
+const waterMeter = document.querySelector("#water-meter");
+const waterMeterFill = document.querySelector("#water-meter-fill");
+const waterLevelReadout = document.querySelector("#water-level-value");
+const waterLevelStatus = document.querySelector("#water-level-status");
 
 if (
   !scene ||
@@ -55,7 +60,12 @@ if (
   !levelTwoObjective ||
   !levelTwoProgress ||
   !levelTwoProgressFill ||
-  !levelTwoStatus
+  !levelTwoStatus ||
+  !waterLayer ||
+  !waterMeter ||
+  !waterMeterFill ||
+  !waterLevelReadout ||
+  !waterLevelStatus
 ) {
   throw new Error("Gondola controls could not be initialized.");
 }
@@ -73,6 +83,9 @@ const objectiveMaximumRpm = 600;
 const objectiveDurationMs = 1000;
 const nodeSyncToleranceRpm = 100;
 const nodeSyncDurationMs = 1000;
+const initialWaterLevel = 5;
+const maximumWaterLevel = 45;
+const waterRiseRatePerSecond = 0.6;
 const cableSlope = Math.tan((-8 * Math.PI) / 180);
 
 let position = (cabin.offsetLeft / scene.clientWidth) * 100;
@@ -91,6 +104,8 @@ let objectiveProgressMs = 0;
 let objectiveComplete = false;
 let levelTwoProgressMs = 0;
 let levelTwoComplete = false;
+let waterLevel = initialWaterLevel;
+let previousWaterFrameTime = 0;
 
 function getRequestedFlywheelRpm() {
   return governingMode === "automatic"
@@ -235,6 +250,37 @@ function updateObjectives(elapsed = 0) {
   updateLevelTwoObjective(elapsed);
 }
 
+function updateWaterLevelDisplay() {
+  const waterPercent = waterLevel.toFixed(1);
+  const waterStatus = isPaused
+    ? "PAUSED"
+    : waterLevel >= 40
+      ? "CRITICAL"
+      : waterLevel >= 30
+        ? "HIGH"
+        : waterLevel >= 15
+          ? "CAUTION"
+          : "RISING";
+
+  waterLayer.style.height = `${waterLevel}%`;
+  waterMeter.setAttribute("aria-valuenow", waterPercent);
+  waterMeterFill.style.width = `${(waterLevel / maximumWaterLevel) * 100}%`;
+  waterLevelReadout.textContent = `${waterPercent}%`;
+  waterLevelStatus.textContent = waterStatus;
+  waterLevelStatus.classList.toggle("is-water-warning", waterLevel >= 30);
+}
+
+function animateWaterLevel(timestamp) {
+  if (previousWaterFrameTime !== 0 && !isPaused && waterLevel < maximumWaterLevel) {
+    const elapsed = Math.min(timestamp - previousWaterFrameTime, 100);
+    waterLevel = Math.min(maximumWaterLevel, waterLevel + waterRiseRatePerSecond * (elapsed / 1000));
+    updateWaterLevelDisplay();
+  }
+
+  previousWaterFrameTime = timestamp;
+  requestAnimationFrame(animateWaterLevel);
+}
+
 function updateCabinPosition(targetCabin, cabinPosition) {
   const cabinScale = targetCabin.getBoundingClientRect().width / targetCabin.offsetWidth;
   const cabinAnchorX = (cabinPosition / 100) * scene.clientWidth + cabinAnchorOffset * cabinScale;
@@ -338,6 +384,7 @@ function togglePause() {
   pauseButton.setAttribute("aria-label", isPaused ? "Resume ride" : "Pause ride");
   pauseButton.querySelector(".control-symbol").textContent = isPaused ? "▶" : "Ⅱ";
   status.textContent = isPaused ? "PAUSED" : "READY";
+  updateWaterLevelDisplay();
 }
 
 function stopDragging() {
@@ -362,6 +409,8 @@ returnSpeedReadout.textContent = returnSpeedRpm.toLocaleString();
 updateGovernorReadout();
 updateFlywheelMonitor(false);
 updateObjectives();
+updateWaterLevelDisplay();
+requestAnimationFrame(animateWaterLevel);
 
 redlineInput.addEventListener("input", () => {
   flywheelRedlineRpm = Number(redlineInput.value);
