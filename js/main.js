@@ -660,6 +660,8 @@ function updateWaterLevelDisplay() {
     "is-water-warning",
     isLeverSubmerged || waterLevel >= 30
   );
+  updateWaterWarning();
+  updateAudioMix();
   updateOperatorConsoleSummary();
 }
 
@@ -696,6 +698,7 @@ function updateWindEffects() {
   windMeter.setAttribute("aria-valuenow", String(windSpeedKph));
   windMeterFill.style.width = `${(windSpeedKph / maximumWindSpeedKph) * 100}%`;
   windMeterFill.classList.toggle("is-gusting", windSpeedKph >= 24);
+  updateAudioMix();
   updateOperatorConsoleSummary();
 }
 
@@ -723,7 +726,14 @@ function animateWaterLevel(timestamp) {
     const elapsed = Math.min(timestamp - previousWaterFrameTime, 100);
     waterCycleElapsedMs = (waterCycleElapsedMs + elapsed) % leverSubmersionCycleMs;
     windCycleElapsedMs = (windCycleElapsedMs + elapsed) % windCycleDurationMs;
-    updateWindEffects();
+
+    if (
+      lastEnvironmentRenderTime === 0 ||
+      timestamp - lastEnvironmentRenderTime >= environmentRenderIntervalMs
+    ) {
+      updateWindEffects();
+      lastEnvironmentRenderTime = timestamp;
+    }
 
     if (canRise || canDrain) {
       const netWaterRate = isWaterPumpOn
@@ -737,8 +747,17 @@ function animateWaterLevel(timestamp) {
 
     submersionChanged = updateLeverSubmersion();
 
-    if (canRise || canDrain || submersionChanged) {
+    if (
+      submersionChanged ||
+      waterLevel >= maximumWaterLevel ||
+      ((canRise || canDrain) && timestamp - lastWaterDisplayTime >= waterDisplayIntervalMs)
+    ) {
       updateWaterLevelDisplay();
+      lastWaterDisplayTime = timestamp;
+    }
+
+    if (waterLevel >= maximumWaterLevel) {
+      endGame();
     }
   }
 
