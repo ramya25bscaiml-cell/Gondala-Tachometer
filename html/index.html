@@ -141,51 +141,6 @@
               <strong>OPERATOR CONSOLE</strong>
               <span id="operator-console-readout">MODE AUTO · DRIVE 0 · RETURN 0 · WATER 5.0% · PUMP OFF</span>
             </summary>
-            <section class="hub-interface" aria-labelledby="hub-interface-title">
-              <div class="hub-heading">
-                <h2 id="hub-interface-title">HUB STATUS</h2>
-                <span>SIMULATED · LIVE</span>
-              </div>
-              <div class="hub-indicators">
-                <div class="hub-indicator" id="hub-speed-indicator" data-state="normal">
-                  <span class="hub-label">SPEED</span>
-                  <strong class="hub-value" id="hub-speed-value">0</strong>
-                  <small class="hub-caption">AVG NODE RPM</small>
-                  <div
-                    class="hub-meter"
-                    id="hub-speed-meter"
-                    role="meter"
-                    aria-label="Average simulated node speed relative to redline"
-                    aria-valuemin="0"
-                    aria-valuemax="1200"
-                    aria-valuenow="0"
-                  >
-                    <span id="hub-speed-fill"></span>
-                  </div>
-                </div>
-                <div class="hub-indicator" id="hub-water-indicator" data-state="normal">
-                  <span class="hub-label">WATER</span>
-                  <strong class="hub-value" id="hub-water-value">5.0%</strong>
-                  <small class="hub-caption" id="hub-water-caption">RISING</small>
-                  <div
-                    class="hub-meter"
-                    id="hub-water-meter"
-                    role="progressbar"
-                    aria-label="HUB water level relative to maximum"
-                    aria-valuemin="0"
-                    aria-valuemax="45"
-                    aria-valuenow="5"
-                  >
-                    <span id="hub-water-fill"></span>
-                  </div>
-                </div>
-                <div class="hub-indicator" id="hub-stability-indicator" data-state="normal">
-                  <span class="hub-label">STABILITY</span>
-                  <strong class="hub-value" id="hub-stability-value">STABLE</strong>
-                  <small class="hub-caption" id="hub-stability-caption">NODES BALANCED</small>
-                </div>
-              </div>
-            </section>
             <section class="flywheel-monitor" aria-labelledby="flywheel-title">
               <h2 id="flywheel-title">FLYWHEEL MONITOR</h2>
               <div class="flywheel-readings">
@@ -375,6 +330,51 @@
             </span>
           </div>
         </footer>
+        <section class="hub-interface" aria-labelledby="hub-interface-title">
+          <div class="hub-heading">
+            <h2 id="hub-interface-title">HUB STATUS</h2>
+            <span>SIMULATED · LIVE</span>
+          </div>
+          <div class="hub-indicators">
+            <div class="hub-indicator" id="hub-speed-indicator" data-state="normal">
+              <span class="hub-label">SPEED</span>
+              <strong class="hub-value" id="hub-speed-value">0</strong>
+              <small class="hub-caption">AVG NODE RPM</small>
+              <div
+                class="hub-meter"
+                id="hub-speed-meter"
+                role="meter"
+                aria-label="Average simulated node speed relative to redline"
+                aria-valuemin="0"
+                aria-valuemax="1200"
+                aria-valuenow="0"
+              >
+                <span id="hub-speed-fill"></span>
+              </div>
+            </div>
+            <div class="hub-indicator" id="hub-water-indicator" data-state="normal">
+              <span class="hub-label">WATER</span>
+              <strong class="hub-value" id="hub-water-value">5.0%</strong>
+              <small class="hub-caption" id="hub-water-caption">RISING</small>
+              <div
+                class="hub-meter"
+                id="hub-water-meter"
+                role="progressbar"
+                aria-label="HUB water level relative to maximum"
+                aria-valuemin="0"
+                aria-valuemax="45"
+                aria-valuenow="5"
+              >
+                <span id="hub-water-fill"></span>
+              </div>
+            </div>
+            <div class="hub-indicator" id="hub-stability-indicator" data-state="normal">
+              <span class="hub-label">STABILITY</span>
+              <strong class="hub-value" id="hub-stability-value">STABLE</strong>
+              <small class="hub-caption" id="hub-stability-caption">NODES BALANCED</small>
+            </div>
+          </div>
+        </section>
       </section>
     </main>
   </body>
