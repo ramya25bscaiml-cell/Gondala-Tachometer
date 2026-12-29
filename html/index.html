@@ -47,7 +47,7 @@
           <div class="snow-cap snow-right"></div>
         </div>
 
-        <div class="tramway" role="img" aria-label="Two detailed gondola cabins traveling along a mountain cable">
+        <div class="tramway" role="group" aria-label="Mountain tramway">
           <div class="cable cable-back" aria-hidden="true"></div>
           <div class="cable cable-front" aria-hidden="true"></div>
           <div class="gondola gondola-far" aria-hidden="true">
@@ -70,7 +70,17 @@
               <div class="cabin-underbody"></div>
             </div>
           </div>
-          <div class="gondola gondola-main" aria-hidden="true">
+          <div
+            class="gondola gondola-main"
+            role="slider"
+            aria-label="Gondola position along the cable"
+            aria-valuemin="40"
+            aria-valuemax="76"
+            aria-valuenow="60"
+            aria-valuetext="60 percent along the cable"
+            aria-describedby="ride-control-help"
+            tabindex="0"
+          >
             <div class="cabin-grip">
               <span class="sheave-wheel sheave-wheel-left"></span>
               <span class="sheave-wheel sheave-wheel-right"></span>
@@ -109,7 +119,29 @@
             <span class="weather-sun" aria-hidden="true"></span>
             <span><strong>14°</strong><small>CLEAR SKIES</small></span>
           </div>
-          <p class="scene-note">TAKE THE SCENIC ROUTE <span aria-hidden="true">↗</span></p>
+          <div class="ride-controls" role="group" aria-label="Gondola controls">
+            <div class="control-buttons">
+              <button type="button" class="control-button" data-move="-1" aria-label="Move gondola left">
+                <span aria-hidden="true">←</span>
+              </button>
+              <button
+                type="button"
+                class="control-button pause-button"
+                data-action="toggle-pause"
+                aria-label="Pause ride"
+                aria-pressed="false"
+              >
+                <span class="control-symbol" aria-hidden="true">Ⅱ</span>
+              </button>
+              <button type="button" class="control-button" data-move="1" aria-label="Move gondola right">
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+            <span class="control-readout">
+              <strong class="ride-status" id="ride-status">READY</strong>
+              <small id="ride-control-help">ARROWS / A D · SPACE · DRAG</small>
+            </span>
+          </div>
         </footer>
       </section>
     </main>
