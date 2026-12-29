@@ -2,7 +2,7 @@
 
 An interactive mountain tramway simulator with keyboard, button, and drag controls.
 
-The flywheel monitor displays simulated drive, return, and relay RPM while the gondola is moving. Adjust its shared redline limit (600–1,800 RPM) to see approaching/exceeded warnings. These readings are illustrative and are not connected to physical sensors or equipment.
+The flywheel monitor displays simulated drive, return, and relay RPM while the gondola is moving. Adjust its shared redline limit (600–1,800 RPM) to see approaching-redline and limit-reached warnings. The governor caps speed at the configured redline; these readings are illustrative and are not connected to physical sensors or equipment.
 
 The speed governor can run in AUTO mode, targeting 75% of the redline, or MANUAL mode, where the operator chooses a 200–1,800 RPM setpoint. The configured redline caps either mode.
 
