@@ -127,19 +127,26 @@
               <span>DRIVE <strong class="flywheel-speed">0</strong> RPM</span>
               <span>RETURN <strong class="flywheel-speed">0</strong> RPM</span>
             </div>
-            <label class="governor-mode-setting" for="governor-mode">
+            <div class="governor-mode-setting">
               GOVERNOR
-              <select id="governor-mode">
-                <option value="automatic">AUTO</option>
-                <option value="manual">MANUAL</option>
-              </select>
-            </label>
+              <button
+                type="button"
+                class="control-switch"
+                id="governor-mode-switch"
+                role="switch"
+                aria-label="Automatic speed governor"
+                aria-checked="true"
+              >
+                <span>AUTO</span>
+              </button>
+            </div>
             <p class="governor-readout" id="governor-readout" aria-live="polite">
               <span id="governor-state">AUTO TARGET</span>
               <strong id="governor-target">900</strong> RPM
             </p>
             <label class="governor-speed-setting" for="manual-speed">
-              MANUAL SETPOINT <strong><span id="manual-speed-value">800</span> RPM</strong>
+              <span class="drive-lever-copy">DRIVE LEVER<small>MANUAL SETPOINT</small></span>
+              <strong><span id="manual-speed-value">800</span> RPM</strong>
               <input id="manual-speed" type="range" min="200" max="1800" step="100" value="800" />
             </label>
             <label class="return-node-setting" for="return-node-speed">
@@ -183,6 +190,19 @@
                 aria-valuenow="5"
               >
                 <span class="water-meter-fill" id="water-meter-fill"></span>
+              </div>
+              <div class="water-control-row">
+                <span>DRAIN PUMP</span>
+                <button
+                  type="button"
+                  class="control-switch"
+                  id="water-pump-switch"
+                  role="switch"
+                  aria-label="Water drain pump"
+                  aria-checked="false"
+                >
+                  <span id="water-pump-label">PUMP OFF</span>
+                </button>
               </div>
             </div>
           </section>

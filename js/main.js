@@ -13,7 +13,7 @@ const redlineMeterFill = document.querySelector("#redline-meter-fill");
 const redlineLimitReadout = document.querySelector("#redline-limit");
 const redlineInput = document.querySelector("#redline-setting");
 const flywheelStatus = document.querySelector("#flywheel-status");
-const governorModeInput = document.querySelector("#governor-mode");
+const governorModeSwitch = document.querySelector("#governor-mode-switch");
 const governorStateReadout = document.querySelector("#governor-state");
 const governorTargetReadout = document.querySelector("#governor-target");
 const manualSpeedInput = document.querySelector("#manual-speed");
@@ -32,6 +32,8 @@ const waterMeter = document.querySelector("#water-meter");
 const waterMeterFill = document.querySelector("#water-meter-fill");
 const waterLevelReadout = document.querySelector("#water-level-value");
 const waterLevelStatus = document.querySelector("#water-level-status");
+const waterPumpSwitch = document.querySelector("#water-pump-switch");
+const waterPumpLabel = document.querySelector("#water-pump-label");
 
 if (
   !scene ||
@@ -47,7 +49,7 @@ if (
   !redlineLimitReadout ||
   !redlineInput ||
   !flywheelStatus ||
-  !governorModeInput ||
+  !governorModeSwitch ||
   !governorStateReadout ||
   !governorTargetReadout ||
   !manualSpeedInput ||
@@ -65,7 +67,9 @@ if (
   !waterMeter ||
   !waterMeterFill ||
   !waterLevelReadout ||
-  !waterLevelStatus
+  !waterLevelStatus ||
+  !waterPumpSwitch ||
+  !waterPumpLabel
 ) {
   throw new Error("Gondola controls could not be initialized.");
 }
@@ -86,13 +90,16 @@ const nodeSyncDurationMs = 1000;
 const initialWaterLevel = 5;
 const maximumWaterLevel = 45;
 const waterRiseRatePerSecond = 0.6;
+const waterPumpRatePerSecond = 1.4;
 const cableSlope = Math.tan((-8 * Math.PI) / 180);
 
 let position = (cabin.offsetLeft / scene.clientWidth) * 100;
 let returnPosition = (returnCabin.offsetLeft / scene.clientWidth) * 100;
 const pairedPositionTotal = position + returnPosition;
 let flywheelRedlineRpm = Number(redlineInput.value);
-let governingMode = governorModeInput.value;
+let governingMode = governorModeSwitch.getAttribute("aria-checked") === "true"
+  ? "automatic"
+  : "manual";
 let manualSpeedRpm = Number(manualSpeedInput.value);
 let returnSpeedRpm = Number(returnSpeedInput.value);
 let direction = 0;
@@ -106,6 +113,7 @@ let levelTwoProgressMs = 0;
 let levelTwoComplete = false;
 let waterLevel = initialWaterLevel;
 let previousWaterFrameTime = 0;
+let isWaterPumpOn = false;
 
 function getRequestedFlywheelRpm() {
   return governingMode === "automatic"
@@ -124,14 +132,21 @@ function getGovernedReturnRpm() {
 function updateGovernorReadout() {
   const requestedRpm = Math.round(getRequestedFlywheelRpm());
   const governedRpm = Math.round(getGovernedFlywheelRpm());
+  const isAutomatic = governingMode === "automatic";
 
   governorTargetReadout.textContent = String(governedRpm);
-  governorStateReadout.textContent = governingMode === "automatic"
+  governorStateReadout.textContent = isAutomatic
     ? "AUTO TARGET"
     : requestedRpm > governedRpm
       ? "MANUAL SETPOINT CAPPED AT"
       : "MANUAL TARGET";
-  manualSpeedInput.disabled = governingMode === "automatic";
+  governorModeSwitch.setAttribute("aria-checked", String(isAutomatic));
+  governorModeSwitch.setAttribute(
+    "aria-label",
+    isAutomatic ? "Automatic speed governor" : "Manual speed governor"
+  );
+  governorModeSwitch.querySelector("span").textContent = isAutomatic ? "AUTO" : "MANUAL";
+  manualSpeedInput.disabled = isAutomatic;
 }
 
 function updateFlywheelMonitor(isMoving) {
@@ -254,6 +269,10 @@ function updateWaterLevelDisplay() {
   const waterPercent = waterLevel.toFixed(1);
   const waterStatus = isPaused
     ? "PAUSED"
+    : isWaterPumpOn && waterLevel === 0
+      ? "DRAINED"
+      : isWaterPumpOn
+        ? "PUMPING"
     : waterLevel >= 40
       ? "CRITICAL"
       : waterLevel >= 30
@@ -271,9 +290,18 @@ function updateWaterLevelDisplay() {
 }
 
 function animateWaterLevel(timestamp) {
-  if (previousWaterFrameTime !== 0 && !isPaused && waterLevel < maximumWaterLevel) {
+  const canRise = !isWaterPumpOn && waterLevel < maximumWaterLevel;
+  const canDrain = isWaterPumpOn && waterLevel > 0;
+
+  if (previousWaterFrameTime !== 0 && !isPaused && (canRise || canDrain)) {
     const elapsed = Math.min(timestamp - previousWaterFrameTime, 100);
-    waterLevel = Math.min(maximumWaterLevel, waterLevel + waterRiseRatePerSecond * (elapsed / 1000));
+    const netWaterRate = isWaterPumpOn
+      ? waterRiseRatePerSecond - waterPumpRatePerSecond
+      : waterRiseRatePerSecond;
+    waterLevel = Math.max(
+      0,
+      Math.min(maximumWaterLevel, waterLevel + netWaterRate * (elapsed / 1000))
+    );
     updateWaterLevelDisplay();
   }
 
@@ -421,8 +449,8 @@ redlineInput.addEventListener("input", () => {
   updateObjectives();
 });
 
-governorModeInput.addEventListener("change", () => {
-  governingMode = governorModeInput.value;
+governorModeSwitch.addEventListener("click", () => {
+  governingMode = governingMode === "automatic" ? "manual" : "automatic";
   updateGovernorReadout();
   updateFlywheelMonitor(scene.classList.contains("is-controlling"));
   updateObjectives();
@@ -441,6 +469,13 @@ returnSpeedInput.addEventListener("input", () => {
   returnSpeedReadout.textContent = returnSpeedRpm.toLocaleString();
   updateFlywheelMonitor(scene.classList.contains("is-controlling"));
   updateObjectives();
+});
+
+waterPumpSwitch.addEventListener("click", () => {
+  isWaterPumpOn = !isWaterPumpOn;
+  waterPumpSwitch.setAttribute("aria-checked", String(isWaterPumpOn));
+  waterPumpLabel.textContent = isWaterPumpOn ? "PUMP ON" : "PUMP OFF";
+  updateWaterLevelDisplay();
 });
 
 moveButtons.forEach((button) => {
