@@ -26,9 +26,20 @@
             <span class="brand-mark" aria-hidden="true">G</span>
             <span class="brand-name">Gondala <strong>Tachameter</strong></span>
           </a>
-          <div class="route-chip">
-            <span class="route-dot" aria-hidden="true"></span>
-            MOUNTAIN ROUTE <span class="route-divider">/</span> 01
+          <div class="topbar-actions">
+            <div class="route-chip">
+              <span class="route-dot" aria-hidden="true"></span>
+              MOUNTAIN ROUTE <span class="route-divider">/</span> 01
+            </div>
+            <button
+              type="button"
+              class="sound-toggle"
+              id="sound-toggle"
+              aria-label="Enable sounds"
+              aria-pressed="false"
+            >
+              SOUND OFF
+            </button>
           </div>
         </header>
 
@@ -375,6 +386,22 @@
             </div>
           </div>
         </section>
+        <div
+          class="system-notification"
+          id="system-notification"
+          role="status"
+          aria-live="assertive"
+          aria-atomic="true"
+          hidden
+        ></div>
+        <dialog class="game-overlay" id="game-overlay" aria-labelledby="game-overlay-title">
+          <span class="game-overlay-kicker" id="game-overlay-kicker">STAGE COMPLETE</span>
+          <h2 id="game-overlay-title">Level complete</h2>
+          <p id="game-overlay-copy"></p>
+          <button type="button" class="game-overlay-action" id="game-overlay-action">
+            CONTINUE
+          </button>
+        </dialog>
       </section>
     </main>
   </body>

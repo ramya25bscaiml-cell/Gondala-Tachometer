@@ -1,6 +1,13 @@
 "use strict";
 
 const scene = document.querySelector(".mountain-scene");
+const soundToggle = document.querySelector("#sound-toggle");
+const systemNotification = document.querySelector("#system-notification");
+const gameOverlay = document.querySelector("#game-overlay");
+const gameOverlayKicker = document.querySelector("#game-overlay-kicker");
+const gameOverlayTitle = document.querySelector("#game-overlay-title");
+const gameOverlayCopy = document.querySelector("#game-overlay-copy");
+const gameOverlayAction = document.querySelector("#game-overlay-action");
 const operatorConsole = document.querySelector("#operator-console");
 const operatorConsoleReadout = document.querySelector("#operator-console-readout");
 const hubSpeedIndicator = document.querySelector("#hub-speed-indicator");
@@ -65,6 +72,13 @@ const windGustStatus = document.querySelector("#wind-gust-status");
 
 if (
   !scene ||
+  !soundToggle ||
+  !systemNotification ||
+  !gameOverlay ||
+  !gameOverlayKicker ||
+  !gameOverlayTitle ||
+  !gameOverlayCopy ||
+  !gameOverlayAction ||
   !operatorConsole ||
   !operatorConsoleReadout ||
   !hubSpeedIndicator ||
@@ -157,11 +171,15 @@ const minimumWindSpeedKph = 8;
 const maximumWindSpeedKph = 30;
 const maximumWindSwayPixels = 12;
 const maximumWindSpeedReduction = 0.25;
+const environmentRenderIntervalMs = 33;
+const waterDisplayIntervalMs = 100;
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const cableSlope = Math.tan((-8 * Math.PI) / 180);
 
 let position = (cabin.offsetLeft / scene.clientWidth) * 100;
 let returnPosition = (returnCabin.offsetLeft / scene.clientWidth) * 100;
+const initialPosition = position;
+const initialReturnPosition = returnPosition;
 const pairedPositionTotal = position + returnPosition;
 let flywheelRedlineRpm = Number(redlineInput.value);
 let governingMode = governorModeSwitch.getAttribute("aria-checked") === "true"
@@ -180,8 +198,11 @@ let objectiveProgressMs = 0;
 let objectiveComplete = false;
 let levelTwoProgressMs = 0;
 let levelTwoComplete = false;
+let gameStage = "level1";
 let waterLevel = initialWaterLevel;
 let previousWaterFrameTime = 0;
+let lastEnvironmentRenderTime = 0;
+let lastWaterDisplayTime = 0;
 let waterCycleElapsedMs = 0;
 let isLeverSubmerged = false;
 let isWaterPumpOn = false;
@@ -190,6 +211,12 @@ let windForce = 0;
 let windSpeedKph = minimumWindSpeedKph;
 let windDirection = "EASTERLY";
 let isCompactConsole = window.matchMedia("(max-width: 1100px)").matches;
+let redlineWarningState = "normal";
+let waterWarningState = "normal";
+let notificationTimeout = 0;
+let audioContext = null;
+let audioNodes = null;
+let isAudioEnabled = false;
 
 function getHubStabilityStatus() {
   const nodeRpms = [
