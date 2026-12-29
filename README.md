@@ -23,3 +23,5 @@ The cable flexes with the gust cycle and keeps both gondolas positioned along it
 The flywheel monitor tracks drive, return, and relay assemblies against one redline. Each assembly has independently simulated RPM and sheave rotation; these values are illustrative and are not connected to physical equipment.
 
 Collision checks cover gondola-to-gondola, gondola-to-relay, and gondola-to-station overlaps. Unsafe position changes are rejected, the involved objects and alert are highlighted, and operators can reposition with the controls to clear the warning.
+
+The HUB status panel summarizes average simulated node RPM, water level, and stability. Its stability state reflects node-speed spread, crosswind, water warnings, and collisions; it is an illustrative dashboard, not a physical safety instrument.
