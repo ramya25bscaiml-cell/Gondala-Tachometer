@@ -160,6 +160,29 @@
               <input id="redline-setting" type="range" min="600" max="1800" step="100" value="1200" />
             </label>
           </section>
+          <section class="level-objective" aria-labelledby="level-objective-title">
+            <div class="objective-heading">
+              <span class="objective-level">LEVEL 1</span>
+              <h2 id="level-objective-title">Speed basics</h2>
+            </div>
+            <p class="objective-copy">
+              Set MANUAL to 400–600 RPM, then keep moving for 1 second.
+            </p>
+            <div
+              class="objective-progress"
+              id="objective-progress"
+              role="progressbar"
+              aria-label="Level 1 objective progress"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <span class="objective-progress-fill" id="objective-progress-fill"></span>
+            </div>
+            <p class="objective-status" id="objective-status" aria-live="polite">
+              SELECT MANUAL
+            </p>
+          </section>
           <div class="ride-controls" role="group" aria-label="Gondola controls">
             <div class="control-buttons">
               <button type="button" class="control-button" data-move="-1" aria-label="Move gondola left">

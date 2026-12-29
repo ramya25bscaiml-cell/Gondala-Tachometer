@@ -17,6 +17,9 @@ const governorStateReadout = document.querySelector("#governor-state");
 const governorTargetReadout = document.querySelector("#governor-target");
 const manualSpeedInput = document.querySelector("#manual-speed");
 const manualSpeedReadout = document.querySelector("#manual-speed-value");
+const objectiveProgress = document.querySelector("#objective-progress");
+const objectiveProgressFill = document.querySelector("#objective-progress-fill");
+const objectiveStatus = document.querySelector("#objective-status");
 
 if (
   !scene ||
@@ -35,7 +38,10 @@ if (
   !governorStateReadout ||
   !governorTargetReadout ||
   !manualSpeedInput ||
-  !manualSpeedReadout
+  !manualSpeedReadout ||
+  !objectiveProgress ||
+  !objectiveProgressFill ||
+  !objectiveStatus
 ) {
   throw new Error("Gondola controls could not be initialized.");
 }
@@ -46,6 +52,9 @@ const cabinAnchorOffset = 66;
 const movementStep = 4;
 const flywheelRpmPerPositionPercentPerSecond = 40;
 const automaticGovernorRatio = 0.75;
+const objectiveMinimumRpm = 400;
+const objectiveMaximumRpm = 600;
+const objectiveDurationMs = 1000;
 const cableSlope = Math.tan((-8 * Math.PI) / 180);
 
 let position = (cabin.offsetLeft / scene.clientWidth) * 100;
@@ -57,6 +66,8 @@ let animationFrame = 0;
 let previousFrameTime = 0;
 let isPaused = false;
 let activePointerId = null;
+let objectiveProgressMs = 0;
+let objectiveComplete = false;
 
 function getRequestedFlywheelRpm() {
   return governingMode === "automatic"
@@ -106,6 +117,43 @@ function updateFlywheelMonitor(isMoving) {
   flywheelStatus.setAttribute("aria-live", isNearRedline ? "assertive" : "polite");
 }
 
+function updateLevelObjective(elapsed = 0) {
+  if (objectiveComplete) {
+    return;
+  }
+
+  const rpm = Math.round(getGovernedFlywheelRpm());
+  const isInTargetRange = governingMode === "manual" &&
+    rpm >= objectiveMinimumRpm &&
+    rpm <= objectiveMaximumRpm;
+  const isHoldingTargetSpeed = direction !== 0 && isInTargetRange && !isPaused;
+
+  objectiveProgressMs = isHoldingTargetSpeed
+    ? Math.min(objectiveDurationMs, objectiveProgressMs + elapsed)
+    : 0;
+
+  const progress = Math.round((objectiveProgressMs / objectiveDurationMs) * 100);
+  objectiveProgress.setAttribute("aria-valuenow", String(progress));
+  objectiveProgressFill.style.width = `${progress}%`;
+
+  if (progress >= 100) {
+    objectiveComplete = true;
+    objectiveProgressFill.classList.add("is-complete");
+    objectiveStatus.textContent = "OBJECTIVE COMPLETE";
+    objectiveStatus.classList.add("is-complete");
+  } else if (isHoldingTargetSpeed) {
+    objectiveStatus.textContent = "HOLDING SPEED";
+  } else if (governingMode !== "manual") {
+    objectiveStatus.textContent = "SELECT MANUAL";
+  } else if (!isInTargetRange) {
+    objectiveStatus.textContent = "SET 400–600 RPM";
+  } else if (isPaused) {
+    objectiveStatus.textContent = "RIDE PAUSED";
+  } else {
+    objectiveStatus.textContent = "HOLD ARROWS / A–D";
+  }
+}
+
 function updatePosition(nextPosition) {
   position = Math.min(maximumPosition, Math.max(minimumPosition, nextPosition));
 
@@ -132,6 +180,7 @@ function stopMovement() {
 
   scene.classList.remove("is-controlling");
   updateFlywheelMonitor(false);
+  updateLevelObjective();
 
   if (!isPaused && activePointerId === null) {
     status.textContent = "READY";
@@ -149,6 +198,7 @@ function animateMovement(timestamp) {
     const elapsed = Math.min(timestamp - previousFrameTime, 50);
     const movementSpeed = getGovernedFlywheelRpm() / flywheelRpmPerPositionPercentPerSecond;
     updatePosition(position + direction * movementSpeed * (elapsed / 1000));
+    updateLevelObjective(elapsed);
 
     if (
       (position === minimumPosition && direction < 0) ||
@@ -172,6 +222,7 @@ function startMovement(nextDirection) {
   scene.classList.add("is-controlling");
   status.textContent = nextDirection < 0 ? "MOVING LEFT" : "MOVING RIGHT";
   updateFlywheelMonitor(true);
+  updateLevelObjective();
 
   if (!animationFrame) {
     animationFrame = requestAnimationFrame(animateMovement);
@@ -213,6 +264,7 @@ redlineMeter.setAttribute("aria-valuemax", String(flywheelRedlineRpm));
 manualSpeedReadout.textContent = manualSpeedRpm.toLocaleString();
 updateGovernorReadout();
 updateFlywheelMonitor(false);
+updateLevelObjective();
 
 redlineInput.addEventListener("input", () => {
   flywheelRedlineRpm = Number(redlineInput.value);
@@ -220,12 +272,14 @@ redlineInput.addEventListener("input", () => {
   redlineMeter.setAttribute("aria-valuemax", String(flywheelRedlineRpm));
   updateGovernorReadout();
   updateFlywheelMonitor(scene.classList.contains("is-controlling"));
+  updateLevelObjective();
 });
 
 governorModeInput.addEventListener("change", () => {
   governingMode = governorModeInput.value;
   updateGovernorReadout();
   updateFlywheelMonitor(scene.classList.contains("is-controlling"));
+  updateLevelObjective();
 });
 
 manualSpeedInput.addEventListener("input", () => {
@@ -233,6 +287,7 @@ manualSpeedInput.addEventListener("input", () => {
   manualSpeedReadout.textContent = manualSpeedRpm.toLocaleString();
   updateGovernorReadout();
   updateFlywheelMonitor(scene.classList.contains("is-controlling"));
+  updateLevelObjective();
 });
 
 moveButtons.forEach((button) => {
@@ -276,9 +331,10 @@ cabin.addEventListener("pointerup", stopDragging);
 cabin.addEventListener("pointercancel", stopDragging);
 
 document.addEventListener("keydown", (event) => {
-  const isButtonFocused = event.target instanceof Element && event.target.closest("button");
+  const isFormControlFocused =
+    event.target instanceof Element && event.target.closest("button, input, select, textarea");
 
-  if (event.code === "Space" && !isButtonFocused) {
+  if (event.code === "Space" && !isFormControlFocused) {
     event.preventDefault();
 
     if (!event.repeat) {
@@ -287,7 +343,7 @@ document.addEventListener("keydown", (event) => {
     return;
   }
 
-  if (isButtonFocused) {
+  if (isFormControlFocused) {
     return;
   }
 

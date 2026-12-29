@@ -871,6 +871,75 @@ body {
   color: #ae4c40;
 }
 
+.level-objective {
+  display: grid;
+  min-width: 220px;
+  max-width: 260px;
+  gap: 6px;
+}
+
+.objective-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.objective-level {
+  color: #bd7149;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  white-space: nowrap;
+}
+
+.objective-heading h2 {
+  margin: 0;
+  color: #315653;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.objective-copy {
+  margin: 0;
+  color: #526e69;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.objective-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #d7e1d7;
+}
+
+.objective-progress-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #bd7149;
+  transition: width .1s linear;
+}
+
+.objective-progress-fill.is-complete {
+  background: #5b8b73;
+}
+
+.objective-status {
+  margin: 0;
+  color: #70827b;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+
+.objective-status.is-complete {
+  color: #56806c;
+}
+
 .redline-setting {
   display: flex;
   align-items: center;
@@ -1005,7 +1074,7 @@ body {
   }
 }
 
-@media (max-width: 850px) {
+@media (max-width: 1100px) {
   .scene-footer {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -1020,6 +1089,7 @@ body {
   }
 
   .flywheel-monitor,
+  .level-objective,
   .ride-controls {
     grid-column: 1 / -1;
     padding-top: 9px;
@@ -1028,6 +1098,10 @@ body {
 
   .ride-controls {
     justify-content: space-between;
+  }
+
+  .level-objective {
+    max-width: none;
   }
 }
 
