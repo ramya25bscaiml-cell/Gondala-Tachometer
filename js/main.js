@@ -809,7 +809,7 @@ function resetGame() {
   relaySpeedRpm = 900;
   relaySpeedInput.value = "900";
   manualSpeedReadout.textContent = "800";
-  returnSpeedReadout.textContent = "900";
+  returnSpeedReadout.textContent = "200";
   relaySpeedReadout.textContent = "900";
   objectiveProgress.setAttribute("aria-valuenow", "0");
   objectiveProgressFill.style.width = "0%";
