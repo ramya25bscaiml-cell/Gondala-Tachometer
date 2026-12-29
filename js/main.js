@@ -501,9 +501,26 @@ function updateRelayAssemblyPosition() {
   relayAssembly.style.top = `${(assemblyTop / scene.clientHeight) * 100}%`;
 }
 
-function rectanglesOverlap(firstElement, secondElement) {
-  const first = firstElement.getBoundingClientRect();
-  const second = secondElement.getBoundingClientRect();
+function getElementBounds(element) {
+  const bounds = element.getBoundingClientRect();
+  return {
+    left: bounds.left,
+    right: bounds.right,
+    top: bounds.top,
+    bottom: bounds.bottom
+  };
+}
+
+function getSweptBounds(start, end) {
+  return {
+    left: Math.min(start.left, end.left),
+    right: Math.max(start.right, end.right),
+    top: Math.min(start.top, end.top),
+    bottom: Math.max(start.bottom, end.bottom)
+  };
+}
+
+function rectanglesOverlap(first, second) {
 
   return (
     first.left < second.right &&
@@ -513,8 +530,17 @@ function rectanglesOverlap(firstElement, secondElement) {
   );
 }
 
-function findCollision() {
-  if (rectanglesOverlap(cabin, returnCabin)) {
+function findCollision(previousBounds) {
+  const driveBounds = getSweptBounds(
+    previousBounds.cabin,
+    getElementBounds(cabin)
+  );
+  const returnBounds = getSweptBounds(
+    previousBounds.returnCabin,
+    getElementBounds(returnCabin)
+  );
+
+  if (rectanglesOverlap(driveBounds, returnBounds)) {
     return {
       message: "DRIVE AND RETURN GONDOLAS",
       elements: [cabin, returnCabin]
@@ -532,8 +558,10 @@ function findCollision() {
   ];
 
   for (const gondola of gondolas) {
+    const gondolaBounds = gondola.element === cabin ? driveBounds : returnBounds;
+
     for (const obstacle of obstacles) {
-      if (rectanglesOverlap(gondola.element, obstacle.element)) {
+      if (rectanglesOverlap(gondolaBounds, getElementBounds(obstacle.element))) {
         return {
           message: `${gondola.name} AND ${obstacle.name}`,
           elements: [gondola.element, obstacle.element]
@@ -580,17 +608,21 @@ function updateCollisionState(collision) {
 function updatePosition(nextPosition, nextReturnPosition = pairedPositionTotal - nextPosition) {
   const previousPosition = position;
   const previousReturnPosition = returnPosition;
+  scene.classList.add("is-collision-checking");
+  const previousBounds = {
+    cabin: getElementBounds(cabin),
+    returnCabin: getElementBounds(returnCabin)
+  };
   position = Math.min(maximumPosition, Math.max(minimumPosition, nextPosition));
   returnPosition = Math.min(
     returnMaximumPosition,
     Math.max(returnMinimumPosition, nextReturnPosition)
   );
 
-  scene.classList.add("is-collision-checking");
   updateCabinPosition(cabin, position);
   updateCabinPosition(returnCabin, returnPosition);
   updateRelayAssemblyPosition();
-  const collision = findCollision();
+  const collision = findCollision(previousBounds);
   scene.classList.remove("is-collision-checking");
 
   if (collision) {
