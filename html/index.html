@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Explore the mountain aerial tramway in Gondala Tachameter."
+    />
+    <title>Gondala Tachameter — Mountain Tramway</title>
+    <link rel="stylesheet" href="../css/style.css" />
+    <script src="../js/main.js" defer></script>
+  </head>
+  <body>
+    <main class="game">
+      <section class="mountain-scene" aria-labelledby="game-title">
+        <div class="sky" aria-hidden="true">
+          <div class="sun-glow"></div>
+          <div class="sun"></div>
+          <div class="cloud cloud-one"></div>
+          <div class="cloud cloud-two"></div>
+        </div>
+
+        <header class="topbar">
+          <a class="brand" href="#" aria-label="Gondala Tachameter home">
+            <span class="brand-mark" aria-hidden="true">G</span>
+            <span class="brand-name">Gondala <strong>Tachameter</strong></span>
+          </a>
+          <div class="route-chip">
+            <span class="route-dot" aria-hidden="true"></span>
+            MOUNTAIN ROUTE <span class="route-divider">/</span> 01
+          </div>
+        </header>
+
+        <div class="scene-title">
+          <p class="eyebrow">THE HIGH COUNTRY</p>
+          <h1 id="game-title">Above the<br /><em>everyday.</em></h1>
+          <p class="scene-copy">A little further. A little higher.<br />The mountain is calling.</p>
+        </div>
+
+        <div class="mountains" aria-hidden="true">
+          <div class="ridge ridge-far"></div>
+          <div class="ridge ridge-middle"></div>
+          <div class="ridge ridge-near"></div>
+          <div class="snow-cap snow-left"></div>
+          <div class="snow-cap snow-center"></div>
+          <div class="snow-cap snow-right"></div>
+        </div>
+
+        <div class="tramway" role="group" aria-label="Mountain tramway">
+          <div class="cable cable-back" aria-hidden="true"></div>
+          <div class="cable cable-front" aria-hidden="true"></div>
+          <div class="gondola gondola-far" aria-hidden="true">
+            <div class="cabin-grip">
+              <span class="sheave-wheel sheave-wheel-left"></span>
+              <span class="sheave-wheel sheave-wheel-right"></span>
+            </div>
+            <div class="cabin-hanger"></div>
+            <div class="cabin-shell">
+              <div class="cabin-roof"></div>
+              <div class="cabin-body">
+                <span class="cabin-window cabin-window-left"></span>
+                <span class="cabin-window cabin-window-door"></span>
+                <span class="cabin-window cabin-window-right"></span>
+                <span class="cabin-passenger"></span>
+                <span class="cabin-door-seam"></span>
+                <span class="cabin-handle"></span>
+              </div>
+              <span class="cabin-badge">GT</span>
+              <div class="cabin-underbody"></div>
+            </div>
+          </div>
+          <div
+            class="gondola gondola-main"
+            role="slider"
+            aria-label="Gondola position along the cable"
+            aria-valuemin="40"
+            aria-valuemax="76"
+            aria-valuenow="60"
+            aria-valuetext="60 percent along the cable"
+            aria-describedby="ride-control-help"
+            tabindex="0"
+          >
+            <div class="cabin-grip">
+              <span class="sheave-wheel sheave-wheel-left"></span>
+              <span class="sheave-wheel sheave-wheel-right"></span>
+            </div>
+            <div class="cabin-hanger"></div>
+            <div class="cabin-shell">
+              <div class="cabin-roof"></div>
+              <div class="cabin-body">
+                <span class="cabin-window cabin-window-left"></span>
+                <span class="cabin-window cabin-window-door"></span>
+                <span class="cabin-window cabin-window-right"></span>
+                <span class="cabin-passenger"></span>
+                <span class="cabin-door-seam"></span>
+                <span class="cabin-handle"></span>
+              </div>
+              <span class="cabin-badge">GT</span>
+              <div class="cabin-underbody"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="forest forest-back" aria-hidden="true"></div>
+        <div class="forest forest-front" aria-hidden="true"></div>
+
+        <div class="station station-upper" aria-hidden="true">
+          <span class="station-pole"></span>
+          <span class="station-house"></span>
+        </div>
+
+        <footer class="scene-footer">
+          <div class="location">
+            <span class="location-icon" aria-hidden="true">⌖</span>
+            <span><strong>ALPINE PASS</strong><small>North face · 2,840 m</small></span>
+          </div>
+          <div class="weather">
+            <span class="weather-sun" aria-hidden="true"></span>
+            <span><strong>14°</strong><small>CLEAR SKIES</small></span>
+          </div>
+          <div class="ride-controls" role="group" aria-label="Gondola controls">
+            <div class="control-buttons">
+              <button type="button" class="control-button" data-move="-1" aria-label="Move gondola left">
+                <span aria-hidden="true">←</span>
+              </button>
+              <button
+                type="button"
+                class="control-button pause-button"
+                data-action="toggle-pause"
+                aria-label="Pause ride"
+                aria-pressed="false"
+              >
+                <span class="control-symbol" aria-hidden="true">Ⅱ</span>
+              </button>
+              <button type="button" class="control-button" data-move="1" aria-label="Move gondola right">
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+            <span class="control-readout">
+              <strong class="ride-status" id="ride-status">READY</strong>
+              <small id="ride-control-help">ARROWS / A D · SPACE · DRAG</small>
+            </span>
+          </div>
+        </footer>
+      </section>
+    </main>
+  </body>
+</html>
