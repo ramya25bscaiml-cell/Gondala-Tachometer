@@ -13,3 +13,7 @@ Completing Level 1 unlocks a two-node stage. Adjust Node 2's independent setpoin
 The scene starts with a 5% water level that rises by 0.6 percentage points per second while the simulation is unpaused, reaching a 45% cap. Water warnings escalate as the level rises; all readings are simulated.
 
 The operator console includes a manual drive lever, AUTO/MANUAL governor switch, and drain-pump switch. The pump drains water while enabled and pauses with the simulation.
+
+When water reaches 15%, the drive lever periodically submerges for three seconds in each twelve-second cycle. It cannot be adjusted while underwater; lowering the water with the drain pump clears the hazard.
+
+Crosswinds cycle between easterly and westerly gusts, sway both gondolas, and reduce travel speed by up to 25%. Wind values are simulated.

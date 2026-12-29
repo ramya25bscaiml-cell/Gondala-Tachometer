@@ -1,6 +1,8 @@
 "use strict";
 
 const scene = document.querySelector(".mountain-scene");
+const operatorConsole = document.querySelector("#operator-console");
+const operatorConsoleReadout = document.querySelector("#operator-console-readout");
 const cabin = document.querySelector(".gondola-main");
 const returnCabin = document.querySelector(".gondola-far");
 const cable = document.querySelector(".cable-front");
@@ -16,8 +18,10 @@ const flywheelStatus = document.querySelector("#flywheel-status");
 const governorModeSwitch = document.querySelector("#governor-mode-switch");
 const governorStateReadout = document.querySelector("#governor-state");
 const governorTargetReadout = document.querySelector("#governor-target");
+const driveLeverControl = document.querySelector(".governor-speed-setting");
 const manualSpeedInput = document.querySelector("#manual-speed");
 const manualSpeedReadout = document.querySelector("#manual-speed-value");
+const leverSubmersionCover = document.querySelector("#lever-submersion");
 const returnSpeedInput = document.querySelector("#return-node-speed");
 const returnSpeedReadout = document.querySelector("#return-node-speed-value");
 const objectiveProgress = document.querySelector("#objective-progress");
@@ -34,9 +38,16 @@ const waterLevelReadout = document.querySelector("#water-level-value");
 const waterLevelStatus = document.querySelector("#water-level-status");
 const waterPumpSwitch = document.querySelector("#water-pump-switch");
 const waterPumpLabel = document.querySelector("#water-pump-label");
+const windMeter = document.querySelector("#wind-meter");
+const windMeterFill = document.querySelector("#wind-meter-fill");
+const windSpeedReadout = document.querySelector("#wind-speed-value");
+const windDirectionReadout = document.querySelector("#wind-direction-value");
+const windGustStatus = document.querySelector("#wind-gust-status");
 
 if (
   !scene ||
+  !operatorConsole ||
+  !operatorConsoleReadout ||
   !cabin ||
   !returnCabin ||
   !cable ||
@@ -52,8 +63,10 @@ if (
   !governorModeSwitch ||
   !governorStateReadout ||
   !governorTargetReadout ||
+  !driveLeverControl ||
   !manualSpeedInput ||
   !manualSpeedReadout ||
+  !leverSubmersionCover ||
   !returnSpeedInput ||
   !returnSpeedReadout ||
   !objectiveProgress ||
@@ -69,7 +82,12 @@ if (
   !waterLevelReadout ||
   !waterLevelStatus ||
   !waterPumpSwitch ||
-  !waterPumpLabel
+  !waterPumpLabel ||
+  !windMeter ||
+  !windMeterFill ||
+  !windSpeedReadout ||
+  !windDirectionReadout ||
+  !windGustStatus
 ) {
   throw new Error("Gondola controls could not be initialized.");
 }
@@ -91,6 +109,14 @@ const initialWaterLevel = 5;
 const maximumWaterLevel = 45;
 const waterRiseRatePerSecond = 0.6;
 const waterPumpRatePerSecond = 1.4;
+const leverSubmersionThreshold = 15;
+const leverSubmersionCycleMs = 12000;
+const leverSubmersionDurationMs = 3000;
+const windCycleDurationMs = 20000;
+const minimumWindSpeedKph = 8;
+const maximumWindSpeedKph = 30;
+const maximumWindSwayPixels = 12;
+const maximumWindSpeedReduction = 0.25;
 const cableSlope = Math.tan((-8 * Math.PI) / 180);
 
 let position = (cabin.offsetLeft / scene.clientWidth) * 100;
@@ -113,7 +139,26 @@ let levelTwoProgressMs = 0;
 let levelTwoComplete = false;
 let waterLevel = initialWaterLevel;
 let previousWaterFrameTime = 0;
+let waterCycleElapsedMs = 0;
+let isLeverSubmerged = false;
 let isWaterPumpOn = false;
+let windCycleElapsedMs = 0;
+let windForce = 0;
+let windSpeedKph = minimumWindSpeedKph;
+let windDirection = "EASTERLY";
+let isCompactConsole = window.matchMedia("(max-width: 1100px)").matches;
+
+function updateOperatorConsoleSummary() {
+  const summary =
+    `MODE ${governingMode.toUpperCase()} · DRIVE ${flywheelSpeedReadouts[0].textContent} · ` +
+    `RETURN ${flywheelSpeedReadouts[1].textContent} · WATER ${waterLevel.toFixed(1)}% · ` +
+    `${isLeverSubmerged ? "LEVER SUBMERGED" : isWaterPumpOn ? "PUMP ON" : "PUMP OFF"} · ` +
+    `WIND ${windSpeedKph} KM/H ${windDirection}`;
+
+  if (operatorConsoleReadout.textContent !== summary) {
+    operatorConsoleReadout.textContent = summary;
+  }
+}
 
 function getRequestedFlywheelRpm() {
   return governingMode === "automatic"
@@ -146,7 +191,8 @@ function updateGovernorReadout() {
     isAutomatic ? "Automatic speed governor" : "Manual speed governor"
   );
   governorModeSwitch.querySelector("span").textContent = isAutomatic ? "AUTO" : "MANUAL";
-  manualSpeedInput.disabled = isAutomatic;
+  manualSpeedInput.disabled = isAutomatic || isLeverSubmerged;
+  updateOperatorConsoleSummary();
 }
 
 function updateFlywheelMonitor(isMoving) {
@@ -173,6 +219,7 @@ function updateFlywheelMonitor(isMoving) {
       : "WITHIN LIMIT";
   flywheelStatus.classList.toggle("is-redline-warning", isNearRedline);
   flywheelStatus.setAttribute("aria-live", isNearRedline ? "assertive" : "polite");
+  updateOperatorConsoleSummary();
 }
 
 function updateLevelObjective(elapsed = 0) {
@@ -269,6 +316,8 @@ function updateWaterLevelDisplay() {
   const waterPercent = waterLevel.toFixed(1);
   const waterStatus = isPaused
     ? "PAUSED"
+    : isLeverSubmerged
+      ? "LEVER SUBMERGED"
     : isWaterPumpOn && waterLevel === 0
       ? "DRAINED"
       : isWaterPumpOn
@@ -286,23 +335,79 @@ function updateWaterLevelDisplay() {
   waterMeterFill.style.width = `${(waterLevel / maximumWaterLevel) * 100}%`;
   waterLevelReadout.textContent = `${waterPercent}%`;
   waterLevelStatus.textContent = waterStatus;
-  waterLevelStatus.classList.toggle("is-water-warning", waterLevel >= 30);
+  waterLevelStatus.classList.toggle(
+    "is-water-warning",
+    isLeverSubmerged || waterLevel >= 30
+  );
+  updateOperatorConsoleSummary();
+}
+
+function updateWindEffects() {
+  const cyclePosition = windCycleElapsedMs / windCycleDurationMs;
+  windForce = Math.sin(cyclePosition * Math.PI * 2);
+  windSpeedKph = Math.round(
+    minimumWindSpeedKph +
+    (maximumWindSpeedKph - minimumWindSpeedKph) * Math.abs(windForce)
+  );
+  windDirection = windForce < 0 ? "WESTERLY" : "EASTERLY";
+
+  const sway = windForce * maximumWindSwayPixels;
+  const tilt = windForce * 2;
+  [cabin, returnCabin].forEach((gondola) => {
+    gondola.style.translate = `${sway.toFixed(2)}px 0`;
+    gondola.style.rotate = `${tilt.toFixed(2)}deg`;
+  });
+
+  windSpeedReadout.textContent = String(windSpeedKph);
+  windDirectionReadout.textContent = windDirection;
+  windGustStatus.textContent = windSpeedKph >= 24 ? "GUSTING" : "CROSSWIND";
+  windMeter.setAttribute("aria-valuenow", String(windSpeedKph));
+  windMeterFill.style.width = `${(windSpeedKph / maximumWindSpeedKph) * 100}%`;
+  windMeterFill.classList.toggle("is-gusting", windSpeedKph >= 24);
+  updateOperatorConsoleSummary();
+}
+
+function updateLeverSubmersion() {
+  const isWithinSubmersionWindow =
+    waterCycleElapsedMs % leverSubmersionCycleMs < leverSubmersionDurationMs;
+  const shouldSubmerge = waterLevel >= leverSubmersionThreshold && isWithinSubmersionWindow;
+
+  if (shouldSubmerge === isLeverSubmerged) {
+    return false;
+  }
+
+  isLeverSubmerged = shouldSubmerge;
+  driveLeverControl.classList.toggle("is-submerged", isLeverSubmerged);
+  updateGovernorReadout();
+  return true;
 }
 
 function animateWaterLevel(timestamp) {
   const canRise = !isWaterPumpOn && waterLevel < maximumWaterLevel;
   const canDrain = isWaterPumpOn && waterLevel > 0;
+  let submersionChanged = false;
 
-  if (previousWaterFrameTime !== 0 && !isPaused && (canRise || canDrain)) {
+  if (previousWaterFrameTime !== 0 && !isPaused) {
     const elapsed = Math.min(timestamp - previousWaterFrameTime, 100);
-    const netWaterRate = isWaterPumpOn
-      ? waterRiseRatePerSecond - waterPumpRatePerSecond
-      : waterRiseRatePerSecond;
-    waterLevel = Math.max(
-      0,
-      Math.min(maximumWaterLevel, waterLevel + netWaterRate * (elapsed / 1000))
-    );
-    updateWaterLevelDisplay();
+    waterCycleElapsedMs = (waterCycleElapsedMs + elapsed) % leverSubmersionCycleMs;
+    windCycleElapsedMs = (windCycleElapsedMs + elapsed) % windCycleDurationMs;
+    updateWindEffects();
+
+    if (canRise || canDrain) {
+      const netWaterRate = isWaterPumpOn
+        ? waterRiseRatePerSecond - waterPumpRatePerSecond
+        : waterRiseRatePerSecond;
+      waterLevel = Math.max(
+        0,
+        Math.min(maximumWaterLevel, waterLevel + netWaterRate * (elapsed / 1000))
+      );
+    }
+
+    submersionChanged = updateLeverSubmersion();
+
+    if (canRise || canDrain || submersionChanged) {
+      updateWaterLevelDisplay();
+    }
   }
 
   previousWaterFrameTime = timestamp;
@@ -359,8 +464,11 @@ function animateMovement(timestamp) {
 
   if (previousFrameTime !== 0) {
     const elapsed = Math.min(timestamp - previousFrameTime, 50);
-    const driveMovementSpeed = getGovernedFlywheelRpm() / flywheelRpmPerPositionPercentPerSecond;
-    const returnMovementSpeed = getGovernedReturnRpm() / flywheelRpmPerPositionPercentPerSecond;
+    const windMovementFactor = 1 - Math.abs(windForce) * maximumWindSpeedReduction;
+    const driveMovementSpeed =
+      (getGovernedFlywheelRpm() / flywheelRpmPerPositionPercentPerSecond) * windMovementFactor;
+    const returnMovementSpeed =
+      (getGovernedReturnRpm() / flywheelRpmPerPositionPercentPerSecond) * windMovementFactor;
     const elapsedSeconds = elapsed / 1000;
     updatePosition(
       position + direction * driveMovementSpeed * elapsedSeconds,
@@ -430,6 +538,7 @@ function stopDragging() {
 }
 
 updatePosition(position);
+operatorConsole.open = !isCompactConsole;
 redlineLimitReadout.textContent = flywheelRedlineRpm.toLocaleString();
 redlineMeter.setAttribute("aria-valuemax", String(flywheelRedlineRpm));
 manualSpeedReadout.textContent = manualSpeedRpm.toLocaleString();
@@ -438,6 +547,7 @@ updateGovernorReadout();
 updateFlywheelMonitor(false);
 updateObjectives();
 updateWaterLevelDisplay();
+updateWindEffects();
 requestAnimationFrame(animateWaterLevel);
 
 redlineInput.addEventListener("input", () => {
@@ -573,4 +683,13 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-window.addEventListener("resize", () => updatePosition(position, returnPosition));
+window.addEventListener("resize", () => {
+  updatePosition(position, returnPosition);
+
+  const isNowCompact = window.matchMedia("(max-width: 1100px)").matches;
+
+  if (isNowCompact !== isCompactConsole) {
+    operatorConsole.open = !isNowCompact;
+    isCompactConsole = isNowCompact;
+  }
+});

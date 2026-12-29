@@ -774,6 +774,53 @@ body {
   gap: 5px;
 }
 
+.operator-console {
+  min-width: 190px;
+}
+
+.operator-console-summary {
+  display: grid;
+  grid-template-columns: 1fr 14px;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 4px 8px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.operator-console-summary::-webkit-details-marker {
+  display: none;
+}
+
+.operator-console-summary::after {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: #56806c;
+  content: "+";
+  font-size: 15px;
+  text-align: center;
+}
+
+.operator-console[open] .operator-console-summary::after {
+  content: "-";
+}
+
+.operator-console-summary strong {
+  grid-column: 1;
+  grid-row: 1;
+  color: #315653;
+  font-size: 8px;
+  letter-spacing: .12em;
+}
+
+.operator-console-summary span {
+  grid-column: 1;
+  grid-row: 2;
+  color: #70827b;
+  font-size: 6px;
+  line-height: 1.35;
+}
+
 .flywheel-monitor h2,
 .redline-label {
   margin: 0;
@@ -809,6 +856,8 @@ body {
 }
 
 .control-switch {
+  --switch-travel: 58px;
+
   position: relative;
   width: 82px;
   height: 24px;
@@ -837,7 +886,7 @@ body {
   background: #fff;
   box-shadow: 0 1px 3px rgb(23 51 49 / 18%);
   content: "";
-  transition: left .15s ease;
+  transition: transform .15s ease;
 }
 
 .control-switch[aria-checked="true"] {
@@ -847,8 +896,7 @@ body {
 }
 
 .control-switch[aria-checked="true"]::before {
-  right: 3px;
-  left: auto;
+  transform: translateX(var(--switch-travel));
 }
 
 .control-switch span {
@@ -869,6 +917,7 @@ body {
 }
 
 .governor-speed-setting {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 28px;
   grid-template-rows: auto auto;
@@ -910,6 +959,42 @@ body {
 .governor-speed-setting input:disabled {
   cursor: not-allowed;
   opacity: .5;
+}
+
+.lever-submersion {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgb(91 157 166 / 82%), rgb(31 91 112 / 94%));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+
+.lever-submersion::before {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 36px;
+  height: 10px;
+  border-radius: 45%;
+  background: rgb(187 224 215 / 75%);
+  content: "";
+  animation: water-surface-drift 4s linear infinite;
+}
+
+.governor-speed-setting.is-submerged .lever-submersion {
+  opacity: .88;
+}
+
+.governor-speed-setting.is-submerged > strong,
+.governor-speed-setting.is-submerged .drive-lever-copy small {
+  color: #568b96;
 }
 
 .return-node-setting {
@@ -1113,6 +1198,8 @@ body {
 }
 
 .water-control-row .control-switch {
+  --switch-travel: 64px;
+
   width: 88px;
 }
 
@@ -1140,6 +1227,55 @@ body {
   border-radius: inherit;
   background: #4b8c9a;
   transition: width .2s linear;
+}
+
+.wind-monitor {
+  display: grid;
+  gap: 5px;
+}
+
+.wind-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #526e69;
+  font-size: 7px;
+  letter-spacing: .06em;
+}
+
+.wind-readout strong {
+  color: #315653;
+}
+
+#wind-direction-value,
+#wind-gust-status {
+  margin-left: 4px;
+  font-weight: 700;
+}
+
+#wind-gust-status {
+  color: #56806c;
+}
+
+.wind-meter {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #d7e1d7;
+}
+
+.wind-meter-fill {
+  display: block;
+  width: 26.7%;
+  height: 100%;
+  border-radius: inherit;
+  background: #5b8b73;
+  transition: width .2s ease, background-color .2s ease;
+}
+
+.wind-meter-fill.is-gusting {
+  background: #d49a4c;
 }
 
 .weather strong {
@@ -1279,7 +1415,7 @@ body {
     border-right: 0;
   }
 
-  .flywheel-monitor,
+  .operator-console,
   .level-objective,
   .ride-controls {
     grid-column: 1 / -1;

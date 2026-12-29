@@ -153,6 +153,7 @@
                 <span class="drive-lever-copy">DRIVE LEVER<small>MANUAL SETPOINT</small></span>
                 <strong><span id="manual-speed-value">800</span> RPM</strong>
                 <input id="manual-speed" type="range" min="200" max="1800" step="100" value="800" />
+                <span class="lever-submersion" id="lever-submersion" aria-hidden="true"></span>
               </label>
               <label class="return-node-setting" for="return-node-speed">
                 NODE 2 SETPOINT <strong><span id="return-node-speed-value">900</span> RPM</strong>
@@ -208,6 +209,27 @@
                   >
                     <span id="water-pump-label">PUMP OFF</span>
                   </button>
+                </div>
+                <div class="wind-monitor">
+                  <div class="wind-readout">
+                    <strong>MOUNTAIN CROSSWIND</strong>
+                    <span>
+                      <strong id="wind-speed-value">8</strong> KM/H
+                      <span id="wind-direction-value">EASTERLY</span>
+                      <span id="wind-gust-status">CROSSWIND</span>
+                    </span>
+                  </div>
+                  <div
+                    class="wind-meter"
+                    id="wind-meter"
+                    role="meter"
+                    aria-label="Mountain crosswind speed"
+                    aria-valuemin="0"
+                    aria-valuemax="30"
+                    aria-valuenow="8"
+                  >
+                    <span class="wind-meter-fill" id="wind-meter-fill"></span>
+                  </div>
                 </div>
               </div>
             </section>
